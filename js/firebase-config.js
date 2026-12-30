@@ -24,7 +24,7 @@ window.APPS_SCRIPT_SYNC_TOKEN = 'BENGKELTRISNO115';
 
 let _sedangSyncSheets = false;
 
-const KOLEKSI_SHEETS = ['pos_stok', 'pos_riwayat', 'pos_pelanggan'];
+const KOLEKSI_SHEETS = ['pos_stok', 'pos_riwayat', 'pos_pelanggan', 'pos_users'];
 
 let _antreanSheets = Promise.resolve();
 
