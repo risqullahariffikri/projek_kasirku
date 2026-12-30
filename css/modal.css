@@ -1,60 +1,203 @@
-/* MODAL POP-UP UMUM */
+/* css/modal.css — Clean Flat Modals & Dropdowns */
+
 .modal-overlay {
-    display: none; 
-    position: fixed; 
-    top: 0; 
-    left: 0; 
-    width: 100%; 
-    height: 100%;
-    background: rgba(0, 0, 0, 0.5); 
-    backdrop-filter: blur(5px); 
-    z-index: 1000;
-    justify-content: center; 
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.42);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    z-index: 2000;
+    justify-content: center;
     align-items: center;
+    padding: 16px;
 }
-.modal-overlay.show { 
-    display: flex; 
+
+.modal-overlay.show {
+    display: flex;
+    animation: overlayFade 0.14s ease;
 }
+
+@keyframes overlayFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
 .modal-box {
-    background: #fff; 
-    padding: 30px; 
-    border-radius: 10px; 
-    width: 100%; 
-    max-width: 400px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-    animation: munculDariAtas 0.3s ease-out forwards;
+    background: var(--white);
+    padding: 22px;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 430px;
+    max-height: 90dvh;
+    overflow-y: auto;
+    border: 1px solid var(--slate-200);
+    box-shadow: var(--shadow-xl);
+    animation: modalPop 0.18s ease forwards;
+    position: relative;
 }
-@keyframes munculDariAtas {
-    from { opacity: 0; transform: translateY(-30px); }
+
+@keyframes modalPop {
+    from { opacity: 0; transform: translateY(8px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* DROPDOWN PENCARIAN PELANGGAN */
-.custom-dropdown {
-    display: none; 
-    position: absolute; 
-    top: 100%; 
-    left: 0; 
-    width: 100%;
-    background-color: #d1d1d1; 
-    color: #000000; 
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.modal-header h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: -0.015em;
+    margin: 0;
+}
+
+.modal-close-btn {
+    width: 28px;
+    height: 28px;
     border-radius: 6px;
-    box-shadow: 0 10px 15px rgba(0,0,0,0.3); 
+    border: none;
+    background: transparent;
+    color: var(--slate-500);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.modal-close-btn:hover { background: var(--slate-100); color: var(--ink); }
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid var(--slate-100);
+}
+.modal-footer.between { justify-content: space-between; }
+
+.modal-danger-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--danger-light);
+    color: var(--danger);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 12px;
+}
+.modal-danger-icon svg { width: 22px; height: 22px; }
+
+.receipt-summary-box {
+    background: var(--slate-50);
+    border: 1px solid var(--slate-200);
+    border-radius: var(--radius-md);
+    padding: 13px 14px;
+    margin-bottom: 14px;
+    font-size: 13px;
+}
+.receipt-summary-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    color: var(--slate-600);
+}
+.receipt-summary-row strong { color: var(--ink); font-weight: 600; }
+.receipt-summary-box hr { border: 0; border-top: 1px dashed var(--slate-300); margin: 10px 0; }
+.receipt-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+/* CUSTOM AUTOCOMPLETE DROPDOWN */
+.custom-dropdown {
+    display: none;
+    position: absolute;
+    top: calc(100% - 8px);
+    left: 0;
+    width: 100%;
+    background: var(--white);
+    color: var(--ink);
+    border: 1px solid var(--slate-200);
+    border-radius: 8px;
+    box-shadow: var(--shadow-lg);
     max-height: 200px;
-    overflow-y: auto; 
-    z-index: 50; 
-    margin-top: 5px;
+    overflow-y: auto;
+    z-index: 120;
+    padding: 4px;
 }
 .custom-dropdown-item {
-    padding: 12px 15px; 
-    cursor: pointer; 
-    border-bottom: 1px solid #374151;
-    font-size: 13px; 
-    transition: background 0.2s;
+    padding: 8px 10px;
+    cursor: pointer;
+    border-radius: 5px;
+    font-size: 13px;
+    color: var(--slate-700);
 }
-.custom-dropdown-item:last-child { 
-    border-bottom: none; 
+.custom-dropdown-item:hover { background: var(--slate-100); color: var(--ink); }
+
+/* Modal Tab Switcher */
+.modal-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+    padding: 3px;
+    background: var(--slate-100);
+    border-radius: 8px;
+    margin-bottom: 16px;
 }
-.custom-dropdown-item:hover { 
-    background-color: #949597; 
+.modal-tab-btn {
+    padding: 7px 10px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--slate-600);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.modal-tab-btn.active { background: var(--white); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-xs); }
+.modal-pane { display: none; }
+.modal-pane.active { display: block; }
+
+.otp-demo-box {
+    display: none;
+    background: var(--slate-50);
+    border: 1px dashed var(--slate-300);
+    border-radius: 8px;
+    padding: 11px 13px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: var(--slate-600);
+    text-align: center;
+}
+.otp-demo-box.show { display: block; }
+.otp-demo-code {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    color: var(--ink);
+    margin: 5px 0 3px;
+}
+.otp-input {
+    font-family: var(--font-mono) !important;
+    font-size: 17px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.22em !important;
+    text-align: center !important;
 }

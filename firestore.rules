@@ -1,0 +1,119 @@
+rules_version = '2';
+
+// Aturan Keamanan Cloud Firestore untuk Kasirku (Mode Produksi dengan Firebase Authentication)
+// Aktifkan Email/Password di Firebase Console -> Authentication -> Sign-in method
+// dan ubah window.FIREBASE_AUTH_ENABLED = true di js/firebase-config.js sebelum memakai aturan ini.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDocPath() {
+      return /databases/$(database)/documents/pos_users/$(request.auth.uid);
+    }
+
+    function hasUserProfile() {
+      return isSignedIn() && exists(userDocPath());
+    }
+
+    function userData() {
+      return get(userDocPath()).data;
+    }
+
+    function isApproved() {
+      return hasUserProfile() && userData().status == 'approved';
+    }
+
+    function isAdmin() {
+      return isApproved() && userData().role == 'admin';
+    }
+
+    function isKasirOrAdmin() {
+      return isApproved() && (userData().role == 'admin' || userData().role == 'kasir');
+    }
+
+    // 1. Akun Pengguna & Persetujuan (ACC)
+    match /pos_users/{userId} {
+      // Pengguna boleh membaca profilnya sendiri; Admin boleh membaca semua akun
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+
+      // Pendaftaran baru HANYA boleh membuat profil miliknya sendiri dengan role='user' & status='pending'
+      // (mencegah user menaikkan dirinya sendiri menjadi admin/kasir)
+      allow create: if isSignedIn()
+                    && request.auth.uid == userId
+                    && request.resource.data.role == 'user'
+                    && request.resource.data.status == 'pending';
+
+      // Update profil sendiri tanpa boleh mengubah role/status/protected;
+      // Admin boleh mengubah role & status untuk ACC user
+      allow update: if isAdmin()
+                    || (isSignedIn()
+                        && request.auth.uid == userId
+                        && request.resource.data.role == resource.data.role
+                        && request.resource.data.status == resource.data.status
+                        && request.resource.data.protected == resource.data.protected);
+
+      // Admin Utama (protected == true) tidak boleh dihapus oleh siapa pun lewat aplikasi
+      allow delete: if isAdmin() && resource.data.protected != true;
+    }
+
+    // 2. Katalog & Stok Barang
+    // Boleh dibaca publik untuk mode Tamu / Landing Page, tapi hanya Admin yang boleh ubah stok master
+    // (Kasir tetap bisa memperbarui angka stok saat transaksi)
+    match /pos_stok/{itemId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || isKasirOrAdmin();
+    }
+
+    // 3. Riwayat Transaksi (hanya Kasir & Admin)
+    match /pos_riwayat/{trxId} {
+      allow read, create, update: if isKasirOrAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // 4. Data Pelanggan & Poin Loyalitas (hanya Kasir & Admin)
+    match /pos_pelanggan/{pelId} {
+      allow read, create, update: if isKasirOrAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // 5. Master Jasa Servis (dibaca Kasir/Admin, diubah Admin)
+    match /pos_jasa/{jasaId} {
+      allow read: if isKasirOrAdmin();
+      allow write: if isAdmin();
+    }
+
+    // 5b. Master Kategori Produk (dibaca publik untuk katalog Tamu/Kasir, diubah Admin)
+    match /pos_kategori/{katId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 6. Riwayat Tutup Shift Kasir
+    match /pos_shift/{shiftId} {
+      allow read: if isKasirOrAdmin();
+      allow create: if isKasirOrAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    // 7. Pengaturan Toko, Poin, Struk, Pembayaran & Shift Aktif
+    match /pos_pengaturan/toko {
+      // Info publik bengkel untuk Landing Page (nama, alamat, IG, FB, Maps)
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /pos_pengaturan/shift_aktif {
+      allow read, write: if isKasirOrAdmin();
+    }
+
+    match /pos_pengaturan/{docId} {
+      allow read: if isKasirOrAdmin();
+      allow write: if isAdmin();
+    }
+  }
+}

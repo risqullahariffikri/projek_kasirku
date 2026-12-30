@@ -3,76 +3,768 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistem Kasir POS</title>
-    
-    <link rel="stylesheet" href="css/global.css">
-    <link rel="stylesheet" href="css/layout.css">
-    <link rel="stylesheet" href="css/components.css">
-    <link rel="stylesheet" href="css/modal.css">
-    <link rel="stylesheet" href="css/login.css">
-    <link rel="stylesheet" href="css/responsive.css?v=4">
+    <title>Kasirku — Sistem Kasir POS Bengkel Modern</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/img/kasirku-ikon-1024.png">
+    <link rel="apple-touch-icon" href="assets/img/kasirku-ikon-1024.png">
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="css/global.css?v=17">
+    <link rel="stylesheet" href="css/landing.css?v=17">
+    <link rel="stylesheet" href="css/login.css?v=17">
+    <link rel="stylesheet" href="css/layout.css?v=17">
+    <link rel="stylesheet" href="css/components.css?v=17">
+    <link rel="stylesheet" href="css/modal.css?v=17">
+    <link rel="stylesheet" href="css/responsive.css?v=17">
 </head>
 <body>
 
-    <!-- HALAMAN LOGIN -->
-    <div id="login-screen" class="screen active">
-        <div class="login-box">
-            <h2>POS <span class="text-blue">Sistem</span></h2>
-            <p class="subtitle">Silakan login untuk melanjutkan</p>
-            
-            <div class="input-group">
-                <label for="username">Username</label>
-                <input type="text" id="username">
+    <!-- GLOBAL TOAST CONTAINER -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- =====================================================
+         1. LANDING PAGE
+         ===================================================== -->
+    <div id="landing-screen" class="screen active">
+        <!-- Navbar -->
+        <header class="lp-navbar" id="lp-navbar">
+            <div class="lp-container lp-nav-inner">
+                <a href="#hero" class="lp-brand" onclick="scrollToSection('hero'); return false;">
+                    <img src="assets/img/kasirku-ikon-1024.png" alt="" width="32" height="32">
+                    <span>Kasir<span class="text-blue">ku</span></span>
+                </a>
+
+                <nav class="lp-nav-links">
+                    <a href="#fitur" onclick="scrollToSection('fitur'); return false;">Fitur</a>
+                    <a href="#peran" onclick="scrollToSection('peran'); return false;">Akses Pengguna</a>
+                    <a href="#cara-kerja" onclick="scrollToSection('cara-kerja'); return false;">Cara Kerja</a>
+                    <a href="#kontak" onclick="scrollToSection('kontak'); return false;">Kontak</a>
+                </nav>
+
+                <div class="lp-nav-actions">
+                    <button type="button" class="lp-btn lp-btn-ghost" onclick="bukaAuth('login')">Masuk</button>
+                    <button type="button" class="lp-btn lp-btn-primary" onclick="bukaAuth('register')">Daftar Akun</button>
+                </div>
+
+                <button type="button" class="lp-mobile-menu-btn" onclick="toggleLandingMenu()" aria-label="Menu Navigasi">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                        <path d="M4 7h16M4 12h16M4 17h16"/>
+                    </svg>
+                </button>
             </div>
 
-            <div class="input-group">
-                <label for="password">Password</label>
-                <input type="password" id="password">
+            <div class="lp-mobile-nav" id="lp-mobile-nav">
+                <a href="#fitur" onclick="scrollToSection('fitur'); toggleLandingMenu(false); return false;">Fitur</a>
+                <a href="#peran" onclick="scrollToSection('peran'); toggleLandingMenu(false); return false;">Akses Pengguna</a>
+                <a href="#cara-kerja" onclick="scrollToSection('cara-kerja'); toggleLandingMenu(false); return false;">Cara Kerja</a>
+                <a href="#kontak" onclick="scrollToSection('kontak'); toggleLandingMenu(false); return false;">Kontak</a>
+                <div class="lp-mobile-nav-actions">
+                    <button type="button" class="lp-btn lp-btn-outline" onclick="bukaAuth('login'); toggleLandingMenu(false);">Masuk ke Akun</button>
+                    <button type="button" class="lp-btn lp-btn-primary" onclick="bukaAuth('register'); toggleLandingMenu(false);">Daftar Akun Baru</button>
+                </div>
             </div>
+        </header>
 
-            <button onclick="login()">Masuk</button>
-            <p id="login-error" style="color: red; display: none;">Username atau password salah!</p>
-            <p style="margin-top: 15px; font-size: 13px;">
-                <a href="#" onclick="lupaPassword()" style="color: #2563eb; text-decoration: none;">Lupa Password?</a>
-            </p>
-            <hr style="margin: 20px 0; border: 0; border-top: 1px solid #d1d5db;">
-            <button type="button" onclick="loginTamu()" style="background: #16a34a; margin-top: 0;">👁️ Masuk sebagai Tamu</button>
-            <div class="login-hint">
-                <p>Selamat datang di pos Sistem Selamat bertugas.
-                    Jika Terjadi kesalahan harap hubungi Administrator
-                    risqullahariffikri@gmail.com
+        <!-- Hero Section -->
+        <section class="lp-hero" id="hero">
+            <div class="lp-container lp-hero-grid">
+                <div>
+                    <h1>
+                        Kelola Kasir, Stok &amp; Servis dalam
+                        <span class="lp-gradient-text">Satu Aplikasi Modern</span>
+                    </h1>
+
+                    <p class="lp-hero-desc">
+                        Tinggalkan pencatatan manual. Kasirku membantu bengkel dan toko Anda mencatat transaksi sparepart maupun jasa, memantau stok real-time lintas perangkat, mengelola data pelanggan &amp; plat nomor, hingga cetak struk dalam hitungan detik.
+                    </p>
+
+                    <div class="lp-hero-cta">
+                        <button type="button" class="lp-btn lp-btn-primary lp-btn-lg" onclick="bukaAuth('register')">
+                            Mulai Gratis — Daftar Akun
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                        </button>
+                        <button type="button" class="lp-btn lp-btn-outline lp-btn-lg" onclick="bukaAuth('login')">
+                            Masuk ke Dashboard
+                        </button>
+                    </div>
+
+                    <button type="button" class="lp-guest-link" onclick="loginTamu()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        Lihat Katalog Harga sebagai Tamu (tanpa login)
+                    </button>
+
+                    <div class="lp-trust-row">
+                        <div class="lp-trust-item">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                            Sinkronisasi Firestore
+                        </div>
+                        <div class="lp-trust-item">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                            Import &amp; Export Excel
+                        </div>
+                        <div class="lp-trust-item">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                            Cetak Struk Instan
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dashboard Preview Mockup -->
+                <div class="lp-hero-visual">
+                    <div class="lp-float-card top-right">
+                        <div class="lp-float-icon green">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                        </div>
+                        <div>
+                            <div class="lp-float-title">Transaksi Berhasil</div>
+                            <div class="lp-float-sub">Struk #TRX-2041 dicetak</div>
+                        </div>
+                    </div>
+
+                    <div class="lp-mockup">
+                        <div class="lp-mockup-bar">
+                            <div class="lp-window-dots"><span></span><span></span><span></span></div>
+                            <div class="lp-mockup-url">kasirku.app/penjualan</div>
+                            <div class="lp-mockup-live">
+                                <span class="status-dot online"></span> Live
+                            </div>
+                        </div>
+
+                        <div class="lp-mockup-body">
+                            <div class="lp-mock-kpis">
+                                <div class="lp-mock-kpi">
+                                    <div class="lp-mock-kpi-label">Omzet Hari Ini</div>
+                                    <div class="lp-mock-kpi-val emerald">Rp 2,45jt</div>
+                                </div>
+                                <div class="lp-mock-kpi">
+                                    <div class="lp-mock-kpi-label">Transaksi</div>
+                                    <div class="lp-mock-kpi-val blue">18 Nota</div>
+                                </div>
+                                <div class="lp-mock-kpi">
+                                    <div class="lp-mock-kpi-label">Stok Aktif</div>
+                                    <div class="lp-mock-kpi-val">142 Item</div>
+                                </div>
+                            </div>
+
+                            <div class="lp-mock-pos">
+                                <div class="lp-mock-products">
+                                    <div class="lp-mock-item">
+                                        <span class="lp-mock-item-tag">Stok 24</span>
+                                        <div class="lp-mock-item-name">Oli Mesin Matic</div>
+                                        <div class="lp-mock-item-price">Rp 55.000</div>
+                                    </div>
+                                    <div class="lp-mock-item">
+                                        <span class="lp-mock-item-tag warn">Stok 4</span>
+                                        <div class="lp-mock-item-name">Kampas Rem Depan</div>
+                                        <div class="lp-mock-item-price">Rp 45.000</div>
+                                    </div>
+                                    <div class="lp-mock-item">
+                                        <span class="lp-mock-item-tag">Stok 16</span>
+                                        <div class="lp-mock-item-name">Busi Iridium</div>
+                                        <div class="lp-mock-item-price">Rp 35.000</div>
+                                    </div>
+                                    <div class="lp-mock-item">
+                                        <span class="lp-mock-item-tag">Stok 12</span>
+                                        <div class="lp-mock-item-name">Filter Udara</div>
+                                        <div class="lp-mock-item-price">Rp 40.000</div>
+                                    </div>
+                                </div>
+
+                                <div class="lp-mock-cart">
+                                    <div class="lp-mock-cart-title">
+                                        <span>Keranjang</span>
+                                        <span>B 6789 XYZ</span>
+                                    </div>
+                                    <div class="lp-mock-cart-row">
+                                        <span>Oli Mesin (x1)</span>
+                                        <strong>55.000</strong>
+                                    </div>
+                                    <div class="lp-mock-cart-row">
+                                        <span>Jasa: Ganti Oli</span>
+                                        <strong>15.000</strong>
+                                    </div>
+                                    <div class="lp-mock-cart-row">
+                                        <span>Kampas Rem (x1)</span>
+                                        <strong>45.000</strong>
+                                    </div>
+                                    <div class="lp-mock-cart-total">
+                                        <span>Total</span>
+                                        <span>Rp 115.000</span>
+                                    </div>
+                                    <div class="lp-mock-pay-btn">Bayar · QRIS</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lp-float-card bottom-left">
+                        <div class="lp-float-icon blue">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                        </div>
+                        <div>
+                            <div class="lp-float-title">Cloud Sync Aktif</div>
+                            <div class="lp-float-sub">Data aman di semua perangkat</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stats Strip -->
+        <section class="lp-stats">
+            <div class="lp-container lp-stats-grid">
+                <div>
+                    <div class="lp-stat-num">Real-Time</div>
+                    <div class="lp-stat-label">Sinkronisasi data antar kasir</div>
+                </div>
+                <div>
+                    <div class="lp-stat-num">3 Peran</div>
+                    <div class="lp-stat-label">Admin, Kasir &amp; Tamu katalog</div>
+                </div>
+                <div>
+                    <div class="lp-stat-num">3 Metode</div>
+                    <div class="lp-stat-label">Cash, Debit &amp; QRIS siap pakai</div>
+                </div>
+                <div>
+                    <div class="lp-stat-num">100% Web</div>
+                    <div class="lp-stat-label">Responsif di Desktop &amp; HP</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Features Section -->
+        <section class="lp-section" id="fitur">
+            <div class="lp-container">
+                <div class="lp-section-header">
+                    <span class="lp-section-tag">Fitur Unggulan</span>
+                    <h2>Dirancang untuk kecepatan operasional harian Anda</h2>
+                    <p>Semua alat penting untuk kasir bengkel dan toko sparepart tersusun rapi dalam antarmuka yang bersih dan mudah dipahami.</p>
+                </div>
+
+                <div class="lp-features-grid">
+                    <article class="lp-feature-card">
+                        <div class="lp-feature-icon blue">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                        </div>
+                        <h3>Kasir Cepat &amp; Ongkos Jasa</h3>
+                        <p>Tambahkan sparepart dan tarif jasa servis (ganti oli, servis ringan, CVT) dengan autocomplete pintar dalam satu keranjang transaksi.</p>
+                    </article>
+
+                    <article class="lp-feature-card">
+                        <div class="lp-feature-icon emerald">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                        </div>
+                        <h3>Manajemen Stok &amp; Excel</h3>
+                        <p>Stok berkurang otomatis setiap transaksi dan kembali saat nota dihapus. Import ratusan data barang langsung dari file .xlsx atau .csv.</p>
+                    </article>
+
+                    <article class="lp-feature-card">
+                        <div class="lp-feature-icon violet">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        </div>
+                        <h3>Data Pelanggan &amp; Kendaraan</h3>
+                        <p>Simpan nama, nomor WhatsApp, jenis motor, dan plat nomor pelanggan. Cari instan saat checkout agar pelayanan makin personal.</p>
+                    </article>
+
+                    <article class="lp-feature-card">
+                        <div class="lp-feature-icon amber">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+                        </div>
+                        <h3>Riwayat, Cetak Nota &amp; CSV</h3>
+                        <p>Filter transaksi harian, mingguan, atau bulanan lengkap dengan total omzet otomatis. Cetak ulang struk thermal atau export laporan ke CSV.</p>
+                    </article>
+
+                    <article class="lp-feature-card">
+                        <div class="lp-feature-icon sky">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                        </div>
+                        <h3>Cloud Firestore Real-Time</h3>
+                        <p>Perubahan harga, stok, dan nota langsung tersinkronisasi otomatis ke semua perangkat Admin maupun Kasir tanpa perlu refresh manual.</p>
+                    </article>
+
+                    <article class="lp-feature-card">
+                        <div class="lp-feature-icon rose">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+                        </div>
+                        <h3>Hak Akses &amp; Auto-Logout</h3>
+                        <p>Pembatasan fitur otomatis berdasarkan peran (Admin, Kasir, Tamu) dilengkapi sesi auto-logout setelah 30 menit tidak aktif.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Role Access Section -->
+        <section class="lp-section lp-section-alt" id="peran">
+            <div class="lp-container">
+                <div class="lp-section-header">
+                    <span class="lp-section-tag">Akses Berbasis Peran</span>
+                    <h2>Tepat guna untuk setiap anggota tim Anda</h2>
+                    <p>Pilih jenis akun yang sesuai kebutuhan—mulai dari pemilik bengkel, staf kasir, hingga pelanggan yang ingin mengecek harga.</p>
+                </div>
+
+                <div class="lp-roles-grid">
+                    <div class="lp-role-card">
+                        <span class="lp-role-badge tamu">Tamu / Pelanggan</span>
+                        <h3>Cek Katalog Harga</h3>
+                        <p>Cocok untuk pelanggan yang hanya ingin melihat daftar harga dan ketersediaan barang secara transparan.</p>
+                        <ul class="lp-role-list">
+                            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Lihat katalog &amp; harga terbaru</li>
+                            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Cek ketersediaan stok barang</li>
+                            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Tanpa akses edit data penting</li>
+                        </ul>
+                        <button type="button" class="lp-btn lp-btn-outline" onclick="loginTamu()">Masuk sebagai Tamu</button>
+                    </div>
+
+                    <div class="lp-role-card featured">
+                        <span class="lp-role-badge kasir">User Baru → ACC Admin</span>
+                        <h3>Daftar &amp; Aktivasi Akses</h3>
+                        <p>Setiap pendaftar baru masuk sebagai <strong>User</strong> terlebih dahulu, kemudian Admin meninjau dan menentukan akses kerja.</p>
+                        <ul class="lp-role-list">
+                            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Daftar akun mandiri sebagai User</li>
+                            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Bisa langsung cek katalog sementara</li>
+                            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Di-ACC Admin menjadi Kasir / Admin</li>
+                            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Lebih aman dari penyalahgunaan akses</li>
+                        </ul>
+                        <button type="button" class="lp-btn lp-btn-primary" onclick="bukaAuth('register')">Daftar sebagai User</button>
+                    </div>
+
+                    <div class="lp-role-card">
+                        <span class="lp-role-badge admin">Administrator</span>
+                        <h3>Kontrol Penuh Pemilik</h3>
+                        <p>Kelola seluruh data usaha, harga barang, informasi struk, serta akun karyawan dari satu tempat.</p>
+                        <ul class="lp-role-list">
+                            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Semua fitur Kasir &amp; laporan CSV</li>
+                            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Tambah, edit, hapus &amp; import stok</li>
+                            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Atur profil bengkel &amp; header struk</li>
+                            <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Manajemen akun kasir &amp; admin</li>
+                        </ul>
+                        <button type="button" class="lp-btn lp-btn-outline" onclick="bukaAuth('login')">Login Administrator</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- How It Works -->
+        <section class="lp-section" id="cara-kerja">
+            <div class="lp-container">
+                <div class="lp-section-header">
+                    <span class="lp-section-tag">Cara Kerja</span>
+                    <h2>Mulai gunakan hanya dalam 3 langkah mudah</h2>
+                    <p>Tidak perlu instalasi rumit. Cukup buka di browser laptop atau smartphone Anda.</p>
+                </div>
+
+                <div class="lp-steps-grid">
+                    <div class="lp-step-card">
+                        <div class="lp-step-num">01</div>
+                        <h3>Daftar Akun sebagai User</h3>
+                        <p>Calon kasir/staf mendaftar sebagai User terlebih dahulu. Admin akan meninjau dan meng-ACC aksesnya sebelum bisa bertransaksi.</p>
+                    </div>
+                    <div class="lp-step-card">
+                        <div class="lp-step-num">02</div>
+                        <h3>Siapkan Stok &amp; Pelanggan</h3>
+                        <p>Masukkan daftar barang secara manual atau import langsung dari Excel. Data otomatis tersimpan ke cloud Firestore.</p>
+                    </div>
+                    <div class="lp-step-card">
+                        <div class="lp-step-num">03</div>
+                        <h3>Proses Transaksi &amp; Struk</h3>
+                        <p>Pilih barang, tambahkan ongkos jasa jika ada, pilih metode pembayaran (Cash, Debit, QRIS), lalu cetak struk instan.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA Banner -->
+        <section class="lp-cta-section">
+            <div class="lp-container">
+                <div class="lp-cta-box">
+                    <div>
+                        <h2>Siap merapikan pencatatan bengkel Anda?</h2>
+                        <p>Daftar akun baru atau masuk untuk mulai mengelola transaksi, stok, dan pelanggan secara terpusat.</p>
+                    </div>
+                    <div class="lp-cta-actions">
+                        <button type="button" class="lp-btn lp-btn-white lp-btn-lg" onclick="bukaAuth('register')">
+                            Buat Akun Sekarang
+                        </button>
+                        <button type="button" class="lp-btn lp-btn-glass lp-btn-lg" onclick="bukaAuth('login')">
+                            Masuk ke Akun
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="lp-footer" id="kontak">
+            <div class="lp-container">
+                <div class="lp-footer-grid">
+                    <div>
+                        <div class="lp-footer-brand">
+                            <span class="brand-mark" style="background:none;border:0;box-shadow:none;padding:0"><img src="assets/img/kasirku-ikon-1024.png" alt="" width="32" height="32"></span>
+                            <span>Kasirku</span>
+                        </div>
+                        <p class="lp-footer-desc" id="lp-footer-shop-desc">
+                            Sistem kasir Point of Sale modern berbasis web dengan sinkronisasi real-time untuk Bengkel Motor Trisno dan usaha retail.
+                        </p>
+                    </div>
+
+                    <div>
+                        <h4>Navigasi</h4>
+                        <ul class="lp-footer-links">
+                            <li><a href="#fitur" onclick="scrollToSection('fitur'); return false;">Fitur Unggulan</a></li>
+                            <li><a href="#peran" onclick="scrollToSection('peran'); return false;">Akses Pengguna</a></li>
+                            <li><a href="#cara-kerja" onclick="scrollToSection('cara-kerja'); return false;">Cara Kerja</a></li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h4>Akun</h4>
+                        <ul class="lp-footer-links">
+                            <li><button type="button" onclick="bukaAuth('login')">Masuk</button></li>
+                            <li><button type="button" onclick="bukaAuth('register')">Daftar Akun Baru</button></li>
+                            <li><button type="button" onclick="loginTamu()">Lihat Katalog (Tamu)</button></li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h4>Kontak &amp; Lokasi</h4>
+                        <div class="lp-footer-contact">
+                            <div id="lp-footer-nama">BENGKEL MOTOR TRISNO</div>
+                            <div id="lp-footer-alamat">Jl. H. Salim kelapa dua, Depok</div>
+                            <div id="lp-footer-telp">Telp: 0858-8265-7403</div>
+                            <div>Email: risqullahariffikri@gmail.com</div>
+                        </div>
+                        <div class="lp-social-row">
+                            <a id="lp-link-ig" href="https://www.instagram.com/riifff_12/" target="_blank" rel="noopener noreferrer" class="lp-social-link ig" title="Kunjungi Instagram">
+                                <img src="assets/img/instagram.jpg" alt="" width="20" height="20">
+                                Instagram
+                            </a>
+                            <a id="lp-link-fb" href="https://www.tiktok.com/@ariffmangsiapalgi?_r=1&_t=ZS-9CeMK3NsDdC" target="_blank" rel="noopener noreferrer" class="lp-social-link tiktok" title="Kunjungi TikTok">
+                                <img src="assets/img/tiktok.png" alt="" width="20" height="20">
+                                TikTok
+                            </a>
+                            <a id="lp-link-maps" href="https://maps.app.goo.gl/F5pGg9rZs3HtbJ2CA" target="_blank" rel="noopener noreferrer" class="lp-social-link maps" title="Buka Lokasi di Google Maps">
+                                <img src="assets/img/maps.png" alt="" width="20" height="20">
+                                Google Maps
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lp-footer-bottom">
+                    <span>© 2026 Kasirku · Sistem Kasir POS Modern</span>
+                    <span>Didukung Firebase Cloud Firestore</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- =====================================================
+         2. HALAMAN LOGIN & DAFTAR AKUN
+         ===================================================== -->
+    <div id="auth-screen" class="screen">
+        <div class="auth-wrapper">
+            <!-- Panel Kiri: Branding -->
+            <aside class="auth-brand-panel">
+                <div class="auth-brand-top">
+                    <div class="auth-logo" onclick="kembaliKeLanding()">
+                        <span class="brand-mark" style="background:none;border:0;box-shadow:none;padding:0"><img src="assets/img/kasirku-ikon-1024.png" alt="" width="32" height="32"></span>
+                        <span>Kasir<span style="color: #93c5fd;">ku</span></span>
+                    </div>
+                    <button type="button" class="auth-back-link" onclick="kembaliKeLanding()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                        Kembali ke Beranda
+                    </button>
+                </div>
+
+                <div class="auth-brand-content">
+                    <h1>Satu sistem kasir untuk semua aktivitas bengkel Anda.</h1>
+                    <p>Masuk untuk melanjutkan transaksi, atau daftar akun baru agar seluruh data penjualan, stok barang, dan pelanggan selalu terorganisir.</p>
+
+                    <div class="auth-highlights">
+                        <div class="auth-highlight-item">
+                            <div class="auth-highlight-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                            </div>
+                            <div>
+                                <strong>Checkout Super Cepat</strong>
+                                <span>Gabungkan sparepart dan ongkos jasa servis dalam satu struk.</span>
+                            </div>
+                        </div>
+                        <div class="auth-highlight-item">
+                            <div class="auth-highlight-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                            </div>
+                            <div>
+                                <strong>Sinkronisasi Real-Time</strong>
+                                <span>Stok &amp; transaksi terupdate otomatis di semua perangkat.</span>
+                            </div>
+                        </div>
+                        <div class="auth-highlight-item">
+                            <div class="auth-highlight-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>
+                            </div>
+                            <div>
+                                <strong>Akses Aman Multi-Role</strong>
+                                <span>Pisahkan wewenang Admin, Kasir, dan Tamu katalog.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="auth-brand-footer">
+                    <span id="auth-shop-name">Bengkel Motor Trisno</span>
+                    <span>Arif Fiqri risqullah</span>
+                </div>
+            </aside>
+
+            <!-- Panel Kanan: Form Masuk & Daftar -->
+            <section class="auth-form-panel">
+                <div class="auth-mobile-top">
+                    <div class="auth-logo" style="color: var(--slate-900);" onclick="kembaliKeLanding()">
+                        <span class="brand-mark" style="background:none;border:0;box-shadow:none;padding:0"><img src="assets/img/kasirku-ikon-1024.png" alt="" width="32" height="32"></span>
+                        <span>Kasir<span class="text-blue">ku</span></span>
+                    </div>
+                    <button type="button" class="lp-btn lp-btn-outline" style="padding: 7px 12px; font-size: 12.5px;" onclick="kembaliKeLanding()">← Beranda</button>
+                </div>
+
+                <div class="auth-card">
+                    <!-- Tab Switcher -->
+                    <div class="auth-tabs" role="tablist">
+                        <button type="button" class="auth-tab-btn active" id="tab-btn-login" role="tab" onclick="switchAuthTab('login')">Masuk</button>
+                        <button type="button" class="auth-tab-btn" id="tab-btn-register" role="tab" onclick="switchAuthTab('register')">Daftar Akun</button>
+                    </div>
+
+                    <!-- FORM LOGIN -->
+                    <div id="auth-pane-login" class="auth-pane active">
+                        <div class="auth-heading">
+                            <h2>Selamat datang kembali</h2>
+                            <p>Silakan masukkan username dan password Anda untuk mengakses sistem.</p>
+                        </div>
+
+                        <div id="login-error" class="auth-alert error">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
+                            <span id="login-error-text">Username atau password salah!</span>
+                        </div>
+
+                        <form id="form-login" onsubmit="event.preventDefault(); login();">
+                            <div class="auth-field">
+                                <label for="username">Username</label>
+                                <div class="auth-input-wrap">
+                                    <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                    <input type="text" id="username" placeholder="Masukkan username Anda" autocomplete="username" required>
+                                </div>
+                            </div>
+
+                            <div class="auth-field">
+                                <label for="password">
+                                    <span>Password</span>
+                                    <button type="button" class="auth-forgot-link" onclick="bukaModalResetPassword()">Lupa Password?</button>
+                                </label>
+                                <div class="auth-input-wrap">
+                                    <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                    <input type="password" id="password" class="has-toggle" placeholder="Masukkan password Anda" autocomplete="current-password" required>
+                                    <button type="button" class="auth-eye-btn" onclick="toggleInputPassword('password', this)" aria-label="Tampilkan password">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="auth-submit-btn">
+                                Masuk ke Dashboard
+                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                            </button>
+                        </form>
+
+                        <div class="demo-access-box">
+                            <div class="demo-access-header">
+                            </div>
+                            <div class="demo-btn-grid">
+                            </div>
+                            <button type="button" class="auth-guest-btn" onclick="loginTamu()">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                Masuk sebagai Tamu (Cek Katalog Harga)
+                            </button>
+                            <div class="demo-access-note">Password akun demo dapat diubah kapan saja lewat menu Pengaturan.</div>
+                        </div>
+
+                        <div class="auth-switch-hint">
+                            Belum punya akun? <button type="button" onclick="switchAuthTab('register')">Daftar sebagai User</button>
+                        </div>
+                    </div>
+
+                    <!-- FORM DAFTAR AKUN (REGISTER) -->
+                    <div id="auth-pane-register" class="auth-pane">
+                        <div class="auth-heading">
+                            <h2>Daftar akun User</h2>
+                            <p>Pendaftar baru akan terdaftar sebagai <strong>User</strong> dan menunggu persetujuan (ACC) dari Admin untuk akses lebih lanjut.</p>
+                        </div>
+
+                        <div class="auth-role-notice">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <div>
+                                <strong>Status Awal: User (Menunggu ACC Admin)</strong>
+                                Sama seperti masa pengajuan/training, Admin akan mengatur apakah akun Anda diaktifkan sebagai <em>Kasir</em> atau <em>Admin</em>.
+                            </div>
+                        </div>
+
+                        <div id="register-alert" class="auth-alert error">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                            <span id="register-alert-text">Terjadi kesalahan.</span>
+                        </div>
+
+                        <form id="form-register" onsubmit="event.preventDefault(); registerAkun();">
+                            <div class="auth-field">
+                                <label for="reg-nama">Nama Lengkap</label>
+                                <div class="auth-input-wrap">
+                                    <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                    <input type="text" id="reg-nama" placeholder="Cth: Budi Santoso" autocomplete="name" required>
+                                </div>
+                            </div>
+
+                            <div class="auth-field">
+                                <label for="reg-username">Username</label>
+                                <div class="auth-input-wrap">
+                                    <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>
+                                    <input type="text" id="reg-username" placeholder="Cth: budi_kasir (tanpa spasi)" autocomplete="username" required>
+                                </div>
+                                <small class="auth-field-hint">Minimal 3 karakter, hanya huruf, angka, titik, atau underscore.</small>
+                            </div>
+
+                            <div class="auth-field">
+                                <label for="reg-email">Email Aktif</label>
+                                <div class="auth-input-wrap">
+                                    <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                                    <input type="email" id="reg-email" placeholder="Cth: budi@gmail.com" autocomplete="email" required>
+                                </div>
+                                <small class="auth-field-hint">Digunakan untuk verifikasi pemulihan akun jika lupa password.</small>
+                            </div>
+
+                            <div class="auth-field">
+                                <label for="reg-telp">No. WhatsApp / HP <span style="color: var(--slate-400); font-weight: 500;">(Opsional)</span></label>
+                                <div class="auth-input-wrap">
+                                    <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                    <input type="tel" id="reg-telp" placeholder="Cth: 081234567890" autocomplete="tel">
+                                </div>
+                            </div>
+
+                            <div class="auth-field">
+                                <label for="reg-password">Password</label>
+                                <div class="auth-input-wrap">
+                                    <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                    <input type="password" id="reg-password" class="has-toggle" placeholder="Minimal 6 karakter" autocomplete="new-password" oninput="updatePasswordStrength(this.value)" required>
+                                    <button type="button" class="auth-eye-btn" onclick="toggleInputPassword('reg-password', this)" aria-label="Tampilkan password">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    </button>
+                                </div>
+                                <div class="pw-strength">
+                                    <div class="pw-strength-bars" id="pw-strength-bars">
+                                        <span></span><span></span><span></span><span></span>
+                                    </div>
+                                    <span class="pw-strength-label" id="pw-strength-label">—</span>
+                                </div>
+                            </div>
+
+                            <div class="auth-field">
+                                <label for="reg-confirm">Konfirmasi Password</label>
+                                <div class="auth-input-wrap">
+                                    <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+                                    <input type="password" id="reg-confirm" class="has-toggle" placeholder="Ulangi password Anda" autocomplete="new-password" required>
+                                    <button type="button" class="auth-eye-btn" onclick="toggleInputPassword('reg-confirm', this)" aria-label="Tampilkan konfirmasi password">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <label class="auth-check">
+                                <input type="checkbox" id="reg-terms" required>
+                                <span>Saya menyetujui penggunaan akun ini sesuai kebijakan operasional toko/bengkel.</span>
+                            </label>
+
+                            <button type="submit" class="auth-submit-btn">
+                                Buat Akun Sekarang
+                            </button>
+                        </form>
+
+                        <div class="auth-switch-hint">
+                            Sudah punya akun? <button type="button" onclick="switchAuthTab('login')">Masuk di sini</button>
+                        </div>
+                    </div>
+                </div>
+
+                <p class="auth-support-note">
+                    Mengalami kendala login? Hubungi administrator di <a href="mailto:risqullahariffikri@gmail.com">risqullahariffikri@gmail.com</a>
                 </p>
-            </div>
+            </section>
         </div>
     </div>
 
-    <!-- DASHBOARD UTAMA -->
+    <!-- =====================================================
+         3. DASHBOARD UTAMA
+         ===================================================== -->
     <div id="dashboard-screen" class="screen">
         <!-- Sidebar Kiri -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
-                <button type="button" class="btn-toggle-sidebar" onclick="toggleSidebar()" aria-label="Toggle Menu">☰</button>
-                <h2 class="sidebar-brand">POS <span class="text-blue">APP</span></h2>
+                <div class="sidebar-brand-group">
+                    <span class="brand-mark" style="background:none;border:0;box-shadow:none;padding:0"><img src="assets/img/kasirku-ikon-1024.png" alt="" width="32" height="32"></span>
+                    <h2 class="sidebar-brand">Kasir<span class="brand-accent">ku</span></h2>
+                </div>
+                <button type="button" class="btn-toggle-sidebar" onclick="toggleSidebar()" aria-label="Toggle Sidebar" title="Perkecil / Perbesar Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                </button>
             </div>
-            
+
+            <div class="sidebar-section-label">Menu Utama</div>
+
             <nav class="sidebar-nav">
+                <button id="nav-dashboard" class="nav-btn" onclick="pilihMenu('dashboard', 'Dashboard Penjualan')" title="Dashboard">
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                    </span>
+                    <span class="nav-text">Dashboard</span>
+                </button>
                 <button id="nav-penjualan" class="nav-btn active" onclick="pilihMenu('penjualan', 'Menu Penjualan')" title="Penjualan">
-                    <span class="nav-icon">🛒</span>
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                    </span>
                     <span class="nav-text">Penjualan</span>
                 </button>
                 <button id="nav-stok" class="nav-btn" onclick="pilihMenu('stok', 'Manajemen Stok')" title="Stok Barang">
-                    <span class="nav-icon">📦</span>
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                    </span>
                     <span class="nav-text">Stok Barang</span>
                 </button>
                 <button id="nav-riwayat" class="nav-btn" onclick="pilihMenu('riwayat', 'Riwayat Transaksi')" title="Riwayat">
-                    <span class="nav-icon">🕒</span>
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    </span>
                     <span class="nav-text">Riwayat</span>
                 </button>
                 <button id="nav-pelanggan" class="nav-btn" onclick="pilihMenu('pelanggan', 'Data Pelanggan')" title="Pelanggan">
-                    <span class="nav-icon">👥</span>
+                    <span class="nav-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    </span>
                     <span class="nav-text">Pelanggan</span>
                 </button>
             </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-user-card">
+                    <span class="avatar-circle" id="sidebar-avatar">AD</span>
+                    <div class="sidebar-user-meta">
+                        <strong id="sidebar-user-name">Administrator</strong>
+                        <span id="sidebar-user-role">admin</span>
+                    </div>
+                    <button type="button" class="sidebar-logout-icon" onclick="logout()" title="Keluar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                    </button>
+                </div>
+            </div>
         </aside>
 
         <!-- Lapisan gelap penutup saat sidebar dibuka di HP -->
@@ -80,34 +772,255 @@
 
         <!-- Konten Utama Kanan -->
         <main class="content">
-            <!-- Header Biru Atas -->
-            <header class="content-header" style="display: flex; justify-content: space-between; align-items: center;">
-                <h2 id="header-title">Menu Penjualan</h2>
-                
-                <!-- Area Kanan: Nama User & Menu -->
-                <div style="display: flex; align-items: center; gap: 15px;">
-                    <span id="user-info-name" style="font-weight: bold; font-size: 15px;">Administrator</span>
-                    
-                    <!-- Menu Titik Tiga (Pengaturan & Logout) -->
+            <!-- Header Atas Bersih -->
+            <header class="content-header">
+                <div class="header-left">
+                    <button type="button" class="mobile-menu-trigger" onclick="toggleSidebar()" aria-label="Buka Menu">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+                    </button>
+                    <div class="header-title-group">
+                        <h2 id="header-title">Menu Penjualan</h2>
+                        <div class="header-subtitle" id="header-subtitle">Pilih produk dan proses transaksi pelanggan</div>
+                    </div>
+                </div>
+
+                <div class="header-right">
+                    <button type="button" class="shift-pill-btn" id="btn-shift-pill" onclick="bukaModalShift()" title="Kelola Shift &amp; Tutup Kas">
+                        <span class="status-dot offline" id="shift-status-dot"></span>
+                        <span id="shift-status-text">Buka Shift</span>
+                    </button>
+
+                    <div class="date-pill">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                        <span id="header-date">—</span>
+                    </div>
+
+                    <!-- User Dropdown -->
                     <div id="menu-pengaturan-container" style="position: relative;">
-                        <button onclick="toggleHeaderMenu()" style="background: transparent; border: none; color: white; font-size: 24px; cursor: pointer; padding: 0 10px;">⋮</button>
-                        
+                        <button type="button" class="user-menu-trigger" onclick="toggleHeaderMenu()">
+                            <span class="avatar-circle" id="header-avatar">AD</span>
+                            <span class="user-trigger-text">
+                                <span id="user-info-name">Administrator</span>
+                                <small id="user-info-role">admin</small>
+                            </span>
+                            <svg class="user-menu-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+
                         <div id="header-dropdown" class="header-dropdown" style="display: none;">
-                            <a id="menu-pengaturan-link" href="#" onclick="switchTab('pengaturan', 'Pengaturan Profil'); toggleHeaderMenu(); return false;">⚙️ Pengaturan Profil</a>
-                            <hr id="menu-pengaturan-garis" style="border: 0; border-top: 1px solid #e5e7eb; margin: 5px 0;">
-                            <a href="#" onclick="logout(); return false;" style="color: #dc2626;">🚪 Logout</a>
+                            <a id="menu-pengaturan-link" href="#" onclick="switchTab('pengaturan', 'Pengaturan Profil'); toggleHeaderMenu(); return false;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                                Pengaturan Profil
+                                <span id="dropdown-pending-badge" class="notif-badge hidden">0</span>
+                            </a>
+                            <button type="button" class="dropdown-theme-row" id="btn-theme-toggle" onclick="toggleThemeMode()">
+                                <span class="dropdown-theme-left">
+                                    <svg id="theme-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                                    <span id="theme-toggle-label">Mode Gelap</span>
+                                </span>
+                                <span class="dropdown-theme-pill" id="theme-toggle-pill">Terang</span>
+                            </button>
+                            <hr id="menu-pengaturan-garis">
+                            <a href="#" class="danger" onclick="logout(); return false;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                                Keluar (Logout)
+                            </a>
                         </div>
                     </div>
                 </div>
             </header>
 
             <div class="content-body">
+                <!-- Banner Notifikasi Admin: Ada pendaftar User menunggu ACC -->
+                <div id="admin-acc-alert" class="admin-acc-alert">
+                    <div>
+                        Ada <strong id="admin-acc-count-text">0 akun User</strong> baru menunggu persetujuan (ACC) Anda.
+                    </div>
+                    <button type="button" class="btn-primary" style="padding: 7px 13px; font-size: 12.5px;" onclick="bukaPersetujuanPengguna()">
+                        Tinjau &amp; ACC Sekarang
+                    </button>
+                </div>
+
+                <!-- TAB DASHBOARD ANALITIK (KHUSUS ADMIN) -->
+                <section id="tab-dashboard" class="tab-content">
+                    <div class="dash-toolbar">
+                        <div class="dash-toolbar-title">
+                            <h3>Ringkasan Omzet Barang &amp; Jasa</h3>
+                            <p>Pantau performa penjualan, tren harian, dan produk/servis terlaris secara real-time.</p>
+                        </div>
+                        <div class="dash-period-pills" id="dash-period-pills">
+                            <button type="button" class="dash-period-btn" data-periode="hari_ini" onclick="setDashPeriode('hari_ini')">Hari Ini</button>
+                            <button type="button" class="dash-period-btn" data-periode="minggu_ini" onclick="setDashPeriode('minggu_ini')">7 Hari</button>
+                            <button type="button" class="dash-period-btn active" data-periode="bulan_ini" onclick="setDashPeriode('bulan_ini')">Bulan Ini</button>
+                            <button type="button" class="dash-period-btn" data-periode="semua" onclick="setDashPeriode('semua')">Semua</button>
+                        </div>
+                    </div>
+
+                    <!-- 4 KPI Utama -->
+                    <div class="kpi-grid cols-4">
+                        <div class="kpi-card">
+                            <div class="kpi-icon emerald">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            </div>
+                            <div class="kpi-meta">
+                                <div class="kpi-label">Total Omzet</div>
+                                <div class="kpi-value" id="dash-kpi-total">Rp 0</div>
+                                <div class="kpi-sub emerald" id="dash-kpi-total-sub">0 nota tercatat</div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon blue">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
+                            </div>
+                            <div class="kpi-meta">
+                                <div class="kpi-label">Omzet Barang</div>
+                                <div class="kpi-value" id="dash-kpi-barang">Rp 0</div>
+                                <div class="kpi-sub blue" id="dash-kpi-barang-sub">0% kontribusi</div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon violet">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                            </div>
+                            <div class="kpi-meta">
+                                <div class="kpi-label">Omzet Jasa / Servis</div>
+                                <div class="kpi-value" id="dash-kpi-jasa">Rp 0</div>
+                                <div class="kpi-sub violet" id="dash-kpi-jasa-sub">0% kontribusi</div>
+                            </div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon amber">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+                            </div>
+                            <div class="kpi-meta">
+                                <div class="kpi-label">Total Transaksi</div>
+                                <div class="kpi-value" id="dash-kpi-trx">0</div>
+                                <div class="kpi-sub" id="dash-kpi-trx-sub">Rata-rata Rp 0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grafik Penjualan -->
+                    <div class="dash-charts-grid">
+                        <div class="chart-card">
+                            <div class="chart-card-header">
+                                <div>
+                                    <h3>Grafik Tren Omzet Harian</h3>
+                                    <p>Perbandingan pendapatan sparepart (barang) vs ongkos jasa per hari.</p>
+                                </div>
+                            </div>
+                            <div class="chart-canvas-wrap">
+                                <canvas id="chart-tren-omzet"></canvas>
+                                <p id="dash-tren-fallback" style="display: none; text-align: center; color: var(--slate-500); font-size: 13px; padding: 40px 10px;">
+                                    Grafik membutuhkan koneksi internet untuk memuat Chart.js.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="chart-card">
+                            <div class="chart-card-header">
+                                <div>
+                                    <h3>Proporsi Barang vs Jasa</h3>
+                                    <p>Kontribusi masing-masing kategori terhadap total omzet.</p>
+                                </div>
+                            </div>
+                            <div class="chart-canvas-wrap doughnut">
+                                <canvas id="chart-proporsi-omzet"></canvas>
+                            </div>
+                            <div class="chart-legend-custom">
+                                <div class="legend-row">
+                                    <span class="legend-label"><span class="legend-dot" style="background: #2563eb;"></span> Omzet Barang</span>
+                                    <span class="legend-val"><span id="dash-legend-barang">Rp 0</span><small id="dash-legend-barang-pct">0%</small></span>
+                                </div>
+                                <div class="legend-row">
+                                    <span class="legend-label"><span class="legend-dot" style="background: #0284c7;"></span> Omzet Jasa</span>
+                                    <span class="legend-val"><span id="dash-legend-jasa">Rp 0</span><small id="dash-legend-jasa-pct">0%</small></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Breakdown Metode Pembayaran -->
+                    <div class="payment-summary-grid">
+                        <div class="payment-stat-card">
+                            <div class="payment-stat-left">
+                                <span>Pembayaran Cash (Tunai)</span>
+                                <strong id="dash-pay-cash">Rp 0</strong>
+                            </div>
+                            <span class="badge-pill slate">Cash</span>
+                        </div>
+                        <div class="payment-stat-card">
+                            <div class="payment-stat-left">
+                                <span>Pembayaran Kartu Debit</span>
+                                <strong id="dash-pay-debit">Rp 0</strong>
+                            </div>
+                            <span class="badge-pill blue">Debit</span>
+                        </div>
+                        <div class="payment-stat-card">
+                            <div class="payment-stat-left">
+                                <span>Pembayaran QRIS</span>
+                                <strong id="dash-pay-qris">Rp 0</strong>
+                            </div>
+                            <span class="badge-pill emerald">QRIS</span>
+                        </div>
+                    </div>
+
+                    <!-- Insights Bawah: Terlaris & Transaksi Terbaru -->
+                    <div class="dash-bottom-grid">
+                        <div class="chart-card">
+                            <div class="chart-card-header">
+                                <div>
+                                    <h3>Top 5 Barang &amp; Jasa Terlaris</h3>
+                                    <p>Berdasarkan total nilai penjualan tertinggi.</p>
+                                </div>
+                            </div>
+                            <div class="top-items-list" id="dash-top-items"></div>
+                        </div>
+
+                        <div class="chart-card">
+                            <div class="chart-card-header">
+                                <div>
+                                    <h3>Transaksi Terbaru</h3>
+                                    <p>5 nota terakhir pada periode terpilih.</p>
+                                </div>
+                                <button type="button" class="link-more-btn" onclick="switchTab('riwayat', 'Riwayat Transaksi')">Lihat Semua →</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-modern">
+                                    <thead>
+                                        <tr>
+                                            <th>Pelanggan</th>
+                                            <th>Kasir</th>
+                                            <th>Metode</th>
+                                            <th>Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dash-recent-trx"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
                 <!-- TAB PENJUALAN -->
                 <section id="tab-penjualan" class="tab-content active">
                     <div class="penjualan-container">
                         <!-- Kiri: Katalog Produk -->
                         <div class="katalog-section">
-                            <input type="text" id="search-item" class="form-input" placeholder="Cari barang...">
+                            <div class="search-bar-row">
+                                <div class="search-input-wrap">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                    <input type="text" id="search-item" class="form-input" placeholder="Cari nama sparepart, minuman, atau barang...">
+                                </div>
+                                <span class="count-chip" id="katalog-count-chip">0 Produk</span>
+                            </div>
+
+                            <div id="katalog-kategori-pills" class="katalog-kat-pills">
+                                <!-- Pill filter kategori dirender otomatis dari Pengaturan -->
+                            </div>
+
                             <div id="katalog-produk" class="produk-grid">
                                 <!-- Kartu produk di-render dari JS -->
                             </div>
@@ -115,14 +1028,28 @@
 
                         <!-- Kanan: Keranjang & Pembayaran -->
                         <div class="keranjang-section" id="keranjang-panel">
+                            <div class="keranjang-panel-header">
+                                <h3>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+                                    Keranjang
+                                    <span class="cart-header-count" id="cart-header-count">0</span>
+                                </h3>
+                                <div class="cart-header-actions">
+                                    <button type="button" class="btn-expand-cart" id="btn-expand-cart" onclick="toggleExpandKeranjang()" title="Perbesar / perkecil panel keranjang" aria-label="Perbesar keranjang">
+                                        <svg id="expand-cart-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                                    </button>
+                                    <button type="button" class="btn-clear-cart" onclick="kosongkanKeranjang()">Kosongkan</button>
+                                </div>
+                            </div>
+
                             <!-- Header Khusus HP untuk menutup drawer keranjang -->
                             <div class="mobile-cart-header">
-                                <h3 style="margin: 0; font-size: 16px;">🛒 Keranjang Belanja</h3>
+                                <h3 style="margin: 0; font-size: 16px; font-weight: 800;">Keranjang Belanja</h3>
                                 <button type="button" class="btn-close-cart" onclick="toggleKeranjangMobile(false)">✕ Tutup</button>
                             </div>
 
-                            <div class="form-group">
-                                <label>Nama Pelanggan</label>
+                            <div class="form-group cart-customer-group">
+                                <label for="nama-pelanggan">Nama Pelanggan</label>
                                 <input type="text" id="nama-pelanggan" class="form-input" placeholder="Ketik atau pilih pelanggan..." value="Umum" autocomplete="off">
                                 <div id="custom-dropdown-pelanggan" class="custom-dropdown"></div>
                                 <datalist id="datalist-pelanggan">
@@ -135,39 +1062,97 @@
                             </div>
 
                             <div class="pembayaran-box">
-                                <!-- OPSI TAMBAH JASA -->
-                                <div class="form-group" style="border: 1px solid #d1d5db; padding: 12px; border-radius: 6px; margin-bottom: 20px; background-color: #f9fafb;">
-                                    <label style="cursor: pointer; color: #2563eb; display: flex; justify-content: space-between; align-items: center; margin-bottom: 0;" onclick="toggleJasaForm()">
-                                        <span>➕ Tambah Jasa / Ongkos</span>
-                                        <span id="jasa-toggle-icon">▼</span>
-                                    </label>
-                                    
-                                    <!-- FORM JASA (Awalnya Tersembunyi) -->
-                                    <div id="form-jasa-container" style="display: none; margin-top: 15px;">
-                                        <div style="display: flex; gap: 10px; margin-bottom: 10px; position: relative;">
-                                            <input type="text" id="nama-jasa" class="form-input" placeholder="Cari / ketik jasa..." autocomplete="off" style="flex: 2; margin-bottom: 0;">
-                                            <div id="custom-dropdown-jasa" class="custom-dropdown" style="top: 45px; width: 65%;"></div>
-                                            <input type="number" id="harga-jasa" class="form-input" placeholder="Tarif Rp..." style="flex: 1; margin-bottom: 0;" min="0">
-                                        </div>
-                                        <button class="btn-primary" style="width: 100%; padding: 10px; font-size: 13px; background: #4b5563; border-radius: 6px;" onclick="tambahJasaKeKeranjang()">Tambahkan Jasa ke Keranjang</button>
+                                <!-- Tombol Ringkas: Jasa & Diskon sejajar agar daftar item lega -->
+                                <div class="cart-quick-tools">
+                                    <button type="button" class="cart-tool-btn" id="btn-tool-jasa" onclick="toggleJasaForm()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                                        <span>Jasa Servis</span>
+                                        <span id="jasa-toggle-icon" style="font-size: 10px;">▼</span>
+                                    </button>
+                                    <button type="button" class="cart-tool-btn" id="btn-tool-diskon" onclick="toggleDiskonForm()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+                                        <span>Diskon</span>
+                                        <span id="diskon-toggle-icon" style="font-size: 10px;">▼</span>
+                                    </button>
+                                </div>
+
+                                <!-- Form Jasa (Tersembunyi sampai tombol diklik) -->
+                                <div id="form-jasa-container" class="jasa-accordion" style="display: none;">
+                                    <div style="display: flex; gap: 7px; margin-bottom: 8px; position: relative;">
+                                        <input type="text" id="nama-jasa" class="form-input" placeholder="Cari / ketik jasa..." autocomplete="off" style="flex: 1.7; margin-bottom: 0;">
+                                        <div id="custom-dropdown-jasa" class="custom-dropdown" style="top: 40px; width: 65%;"></div>
+                                        <input type="number" id="harga-jasa" class="form-input" placeholder="Rp..." style="flex: 1; margin-bottom: 0;" min="0">
                                     </div>
+                                    <button type="button" class="btn-dark" style="width: 100%; padding: 7px 10px; font-size: 12.5px;" onclick="tambahJasaKeKeranjang()">Tambahkan Jasa</button>
+                                </div>
+
+                                <!-- Form Diskon (Tersembunyi sampai tombol diklik) -->
+                                <div id="form-diskon-container" class="jasa-accordion" style="display: none;">
+                                    <div class="cart-discount-row" style="margin-bottom: 0;">
+                                        <div class="disc-type-toggle">
+                                            <button type="button" class="disc-type-btn active" id="disc-btn-rp" onclick="setDiskonTipe('rp')">Rp</button>
+                                            <button type="button" class="disc-type-btn" id="disc-btn-pct" onclick="setDiskonTipe('pct')">%</button>
+                                        </div>
+                                        <input type="number" id="input-diskon-cart" class="form-input" min="0" placeholder="Nominal diskon..." oninput="renderKeranjang()">
+                                    </div>
+                                </div>
+
+                                <div id="cart-redeem-box" class="cart-redeem-box">
+                                    <label for="chk-pakai-poin">
+                                        <input type="checkbox" id="chk-pakai-poin" onchange="renderKeranjang()">
+                                        <span>Pakai Poin (<span id="cart-redeem-saldo">0</span>)</span>
+                                    </label>
+                                    <strong id="cart-redeem-potongan">-Rp 0</strong>
+                                </div>
+
+                                <!-- Estimasi Subtotal, Diskon, Pajak & Poin -->
+                                <div id="cart-tax-wrap" style="display: none; margin-bottom: 8px; padding: 0 4px;">
+                                    <div class="subtotal-mini-row">
+                                        <span>Subtotal</span>
+                                        <span id="cart-subtotal-val">Rp 0</span>
+                                    </div>
+                                    <div class="subtotal-mini-row" id="cart-disc-summary-row" style="display: none; color: var(--emerald-hover);">
+                                        <span id="cart-disc-label">Diskon</span>
+                                        <span id="cart-disc-val">-Rp 0</span>
+                                    </div>
+                                    <div class="subtotal-mini-row" id="cart-poin-disc-row" style="display: none; color: #b45309;">
+                                        <span>Potongan Poin</span>
+                                        <span id="cart-poin-disc-val">-Rp 0</span>
+                                    </div>
+                                    <div class="subtotal-mini-row" id="cart-tax-summary-row" style="display: none;">
+                                        <span id="cart-tax-label">Pajak (PPN 0%)</span>
+                                        <span id="cart-tax-val">Rp 0</span>
+                                    </div>
+                                </div>
+
+                                <div id="cart-poin-preview" class="poin-earned-pill">
+                                    <span>Estimasi poin didapat</span>
+                                    <strong id="cart-poin-val">+0 poin</strong>
                                 </div>
 
                                 <!-- Total Tagihan -->
                                 <div class="total-bar">
-                                    <span>Total Tagihan:</span>
+                                    <span>Total Tagihan</span>
                                     <h2 id="total-harga">Rp 0</h2>
                                 </div>
-    
-                                <div class="form-group">
-                                    <label>Metode Pembayaran</label>
-                                    <select id="metode-bayar" class="form-input">
+
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <div class="payment-pills" id="payment-pills">
+                                        <button type="button" class="payment-pill active" data-value="cash" onclick="pilihMetodeBayar('cash')">Cash</button>
+                                        <button type="button" class="payment-pill" data-value="debit" onclick="pilihMetodeBayar('debit')">Debit</button>
+                                        <button type="button" class="payment-pill" data-value="qris" onclick="pilihMetodeBayar('qris')">QRIS</button>
+                                    </div>
+                                    <select id="metode-bayar" class="form-input" style="display: none;">
                                         <option value="cash">Cash (Tunai)</option>
                                         <option value="debit">Kartu Debit</option>
                                         <option value="qris">QRIS</option>
                                     </select>
                                 </div>
-                                <button class="btn-bayar" onclick="bayar()">Bayar Sekarang</button>
+
+                                <button type="button" class="btn-bayar" onclick="bayar()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                    Bayar Sekarang
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -178,28 +1163,93 @@
                             <span class="mobile-cart-badge" id="mobile-cart-count">0 Item</span>
                             <strong id="mobile-cart-total">Rp 0</strong>
                         </div>
-                        <span class="mobile-cart-cta">Keranjang ▲</span>
+                        <span class="mobile-cart-cta">Lihat Keranjang ▲</span>
                     </div>
                 </section>
 
                 <!-- TAB STOK -->
                 <section id="tab-stok" class="tab-content">
+                    <!-- Banner Khusus User Baru (Menunggu ACC Admin) -->
+                    <div id="pending-user-banner" class="pending-user-banner">
+                        <div class="pending-banner-left">
+                            <div class="pending-banner-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            </div>
+                            <div>
+                                <strong>Status Akun: User — Menunggu Persetujuan (ACC) Admin</strong>
+                                <p>Akun Anda sudah terdaftar. Saat ini Anda hanya dapat melihat katalog harga. Setelah Admin meng-ACC dan memberikan akses <strong>Kasir</strong> atau <strong>Admin</strong>, seluruh menu kerja akan terbuka otomatis.</p>
+                            </div>
+                        </div>
+                        <span class="badge-pill amber" style="flex-shrink: 0;">PENDING ACC</span>
+                    </div>
+
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-icon blue">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>
+                            </div>
+                            <div class="kpi-meta">
+                                <div class="kpi-label">Total Jenis Produk</div>
+                                <div class="kpi-value" id="kpi-stok-produk">0</div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon emerald">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                            </div>
+                            <div class="kpi-meta">
+                                <div class="kpi-label">Total Unit Tersedia</div>
+                                <div class="kpi-value" id="kpi-stok-unit">0</div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon amber">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
+                            </div>
+                            <div class="kpi-meta">
+                                <div class="kpi-label">Stok Menipis (≤ 5)</div>
+                                <div class="kpi-value" id="kpi-stok-low">0</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="card-container">
                         <div class="stok-header-action">
-                            <input type="text" id="search-stok" class="form-input" placeholder="Cari stok barang..." style="max-width: 300px;">
+                            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                                <div class="search-input-wrap" style="max-width: 280px;">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                    <input type="text" id="search-stok" class="form-input" placeholder="Cari stok barang...">
+                                </div>
+                                <div class="stok-filter-group" id="stok-filter-group">
+                                    <button type="button" class="stok-filter-btn active" data-filter="semua" onclick="setFilterStok('semua')">Semua</button>
+                                    <button type="button" class="stok-filter-btn" data-filter="low" onclick="setFilterStok('low')">Menipis (≤5)</button>
+                                    <button type="button" class="stok-filter-btn" data-filter="empty" onclick="setFilterStok('empty')">Habis</button>
+                                </div>
+                                <select id="filter-kategori-stok" class="form-input" style="margin-bottom: 0; width: 160px; padding: 6px 10px; font-size: 12.5px;" onchange="renderStok(document.getElementById('search-stok')?.value || '')">
+                                    <option value="semua">Semua Kategori</option>
+                                </select>
+                            </div>
                             <div style="display: flex; gap: 10px;">
-                                <label for="import-csv" class="btn-primary" style="background: #16a34a; cursor: pointer; padding: 10px 15px; border-radius: 6px; font-weight: bold; color: white;">📥 Import Excel (CSV)</label>
-                                <input type="file" id="import-csv" accept=".csv" style="display: none;" onchange="importCSV(event)">
-                                <button class="btn-dark" onclick="bukaFormStok()">+ Tambah Barang</button>
+                                <label for="import-csv" class="btn-success" style="cursor: pointer;">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                    Import Excel / CSV
+                                </label>
+                                <input type="file" id="import-csv" accept=".csv,.xlsx,.xls" style="display: none;" onchange="importCSV(event)">
+                                <button type="button" class="btn-primary" onclick="bukaFormStok()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                                    Tambah Barang
+                                </button>
                             </div>
                         </div>
                         <div class="table-responsive">
-                            <table class="table-modern theme-blue">
+                            <table class="table-modern">
                                 <thead>
                                     <tr>
                                         <th>ID</th>
                                         <th>Nama Barang</th>
-                                        <th>Harga (Rp)</th>
+                                        <th>Kategori</th>
+                                        <th class="col-modal">Harga Modal</th>
+                                        <th>Harga Jual (Rp)</th>
                                         <th>Stok</th>
                                         <th>Aksi</th>
                                     </tr>
@@ -212,28 +1262,79 @@
 
                 <!-- TAB RIWAYAT -->
                 <section id="tab-riwayat" class="tab-content">
+                    <div class="kpi-grid cols-4">
+                        <div class="kpi-card">
+                            <div class="kpi-icon blue">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
+                            </div>
+                            <div class="kpi-meta">
+                                <div class="kpi-label">Jumlah Transaksi</div>
+                                <div class="kpi-value" id="kpi-riwayat-count">0</div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon emerald">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                            </div>
+                            <div class="kpi-meta">
+                                <div class="kpi-label">Total Omzet</div>
+                                <div class="kpi-value" id="kpi-riwayat-omzet">Rp 0</div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon violet">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+                            </div>
+                            <div class="kpi-meta">
+                                <div class="kpi-label">Rata-rata Nota</div>
+                                <div class="kpi-value" id="kpi-riwayat-avg">Rp 0</div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon amber">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            </div>
+                            <div class="kpi-meta">
+                                <div class="kpi-label">Piutang Belum Lunas</div>
+                                <div class="kpi-value" id="kpi-riwayat-piutang">Rp 0</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="card-container">
-                        <div class="stok-header-action" style="margin-bottom: 20px; flex-wrap: wrap;">
-                            <h3 style="margin: 0;">Riwayat Transaksi</h3>
-                            <div style="display: flex; gap: 10px;">
-                                <select id="filter-waktu" class="form-input" style="margin-bottom: 0; width: 150px;" onchange="renderRiwayat()">
+                        <div class="stok-header-action">
+                            <div class="search-input-wrap" style="max-width: 320px;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                <input type="text" id="search-riwayat" class="form-input" placeholder="Cari pelanggan, barang, mekanik, TRX...">
+                            </div>
+                            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                                <select id="filter-status-bayar" class="form-input" style="margin-bottom: 0; width: 165px;" onchange="renderRiwayat()">
+                                    <option value="semua">Semua Status</option>
+                                    <option value="lunas">Lunas</option>
+                                    <option value="belum_lunas">DP / Belum Lunas</option>
+                                </select>
+                                <select id="filter-waktu" class="form-input" style="margin-bottom: 0; width: 155px;" onchange="renderRiwayat()">
                                     <option value="semua">Semua Waktu</option>
                                     <option value="hari_ini">Hari Ini</option>
                                     <option value="minggu_ini">7 Hari Terakhir</option>
                                     <option value="bulan_ini">Bulan Ini</option>
                                 </select>
-                                <button class="btn-primary" style="background: #16a34a;" onclick="exportRiwayatCSV()">📥 Export Data</button>
+                                <button type="button" class="btn-success" onclick="exportRiwayatCSV()">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                    Export CSV
+                                </button>
                             </div>
                         </div>
 
                         <div class="table-responsive">
-                            <table class="table-modern theme-black">
+                            <table class="table-modern">
                                 <thead>
                                     <tr>
                                         <th>Waktu</th>
                                         <th>Pelanggan</th>
                                         <th>Barang Dibeli</th>
                                         <th>Total (Rp)</th>
+                                        <th>Status</th>
                                         <th>Pembayaran</th>
                                         <th>Kasir</th>
                                         <th>Aksi</th>
@@ -247,18 +1348,55 @@
 
                 <!-- TAB PELANGGAN -->
                 <section id="tab-pelanggan" class="tab-content">
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-icon blue">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                            </div>
+                            <div class="kpi-meta">
+                                <div class="kpi-label">Total Pelanggan Terdaftar</div>
+                                <div class="kpi-value" id="kpi-pelanggan-count">0</div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon emerald">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 12h10"/></svg>
+                            </div>
+                            <div class="kpi-meta">
+                                <div class="kpi-label">Kendaraan dengan Plat Terdata</div>
+                                <div class="kpi-value" id="kpi-pelanggan-plat">0</div>
+                            </div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-icon amber">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            </div>
+                            <div class="kpi-meta">
+                                <div class="kpi-label">Total Poin Pelanggan</div>
+                                <div class="kpi-value" id="kpi-pelanggan-poin">0</div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="card-container">
-                        <div class="stok-header-action" style="margin-bottom: 20px;">
-                            <input type="text" id="search-pelanggan" class="form-input" placeholder="Cari nama atau plat..." style="max-width: 300px; margin-bottom: 0;">
-                            <button class="btn-dark" onclick="bukaFormPelanggan()">+ Tambah Pelanggan</button>
+                        <div class="stok-header-action">
+                            <div class="search-input-wrap" style="max-width: 320px;">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                <input type="text" id="search-pelanggan" class="form-input" placeholder="Cari nama atau plat nomor...">
+                            </div>
+                            <button type="button" class="btn-primary" onclick="bukaFormPelanggan()">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                                Tambah Pelanggan
+                            </button>
                         </div>
 
                         <div class="table-responsive">
-                            <table class="table-modern theme-blue">
+                            <table class="table-modern">
                                 <thead>
                                     <tr>
-                                        <th>Nama & Telp</th>
+                                        <th>Nama &amp; Telepon</th>
                                         <th>Kendaraan (Plat)</th>
+                                        <th>Poin</th>
                                         <th>Alamat</th>
                                         <th>Aksi</th>
                                     </tr>
@@ -272,52 +1410,382 @@
                 <!-- TAB PENGATURAN -->
                 <section id="tab-pengaturan" class="tab-content">
                     <div class="pengaturan-layout">
-                        <!-- KIRI: DAFTAR MENU PENGATURAN -->
                         <div class="pengaturan-menu">
-                            <div class="set-menu-item active" onclick="switchSetTab('profil')">👤 Profil Akun</div>
-                            <div class="set-menu-item" onclick="switchSetTab('bengkel')">🏪 Informasi Bengkel</div>
-                            <div class="set-menu-item" onclick="switchSetTab('pengguna')">👥 Manajemen Pengguna</div>
+                            <div class="set-menu-item active" data-set-tab="profil" onclick="switchSetTab('profil')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                Profil Akun
+                            </div>
+                            <div class="set-menu-item" data-set-tab="bengkel" onclick="switchSetTab('bengkel')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M2 7h20"/></svg>
+                                Informasi Bengkel
+                            </div>
+                            <div class="set-menu-item" data-set-tab="kategori" onclick="switchSetTab('kategori')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29a1 1 0 0 0 1.41 0l8.59-8.59a1 1 0 0 0 0-1.41L12 2Z"/><path d="M7 7h.01"/></svg>
+                                Kategori Produk
+                            </div>
+                            <div class="set-menu-item" data-set-tab="jasa" onclick="switchSetTab('jasa')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                                Daftar Jasa Servis
+                            </div>
+                            <div class="set-menu-item" data-set-tab="poin" onclick="switchSetTab('poin')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                                Poin &amp; Loyalitas
+                            </div>
+                            <div class="set-menu-item" data-set-tab="payment" onclick="switchSetTab('payment')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                                Non-Tunai &amp; QRIS
+                            </div>
+                            <div class="set-menu-item" data-set-tab="struk" onclick="switchSetTab('struk')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+                                Struk, Pajak &amp; Data
+                            </div>
+                            <div class="set-menu-item" data-set-tab="pengguna" onclick="switchSetTab('pengguna')">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                <span>Manajemen Pengguna</span>
+                                <span id="tab-pending-badge" class="notif-badge hidden">0</span>
+                            </div>
                         </div>
 
-                        <!-- KANAN: KONTEN PENGATURAN -->
-                        <div class="pengaturan-content" style="flex: 1;">
+                        <div class="pengaturan-content">
                             <!-- SUB-TAB 1: PROFIL -->
                             <div id="set-profil" class="set-content-item active card-container">
-                                <h3 style="margin-bottom: 20px; border-bottom: 2px solid #f3f4f6; padding-bottom: 10px;">Pengaturan Profil Akun</h3>
-                                <div class="form-group"><label>Nama Profil</label><input type="text" id="ganti-nama" class="form-input"></div>
-                                <div class="form-group"><label>Username Login</label><input type="text" id="ganti-username" class="form-input"></div>
-                                <div class="form-group" style="margin-bottom: 5px;"><label>Password Baru</label><input type="password" id="ganti-password" class="form-input" placeholder="Kosongkan jika tidak ingin diubah"></div>
-                                <button class="btn-primary" style="width: 100%; margin-top: 15px;" onclick="simpanPengaturanProfil()">Simpan Profil</button>
+                                <div class="section-card-header">
+                                    <h3>Pengaturan Profil Akun</h3>
+                                    <p>Perbarui nama tampilan, username login, atau password akun Anda.</p>
+                                </div>
+                                <div class="form-group"><label for="ganti-nama">Nama Profil</label><input type="text" id="ganti-nama" class="form-input"></div>
+                                <div class="form-group"><label for="ganti-email">Email Pemulihan Akun</label><input type="email" id="ganti-email" class="form-input" placeholder="Cth: admin@gmail.com"></div>
+                                <div class="form-group"><label for="ganti-username">Username Login</label><input type="text" id="ganti-username" class="form-input"></div>
+                                <div class="form-group"><label for="ganti-password">Password Baru</label><input type="password" id="ganti-password" class="form-input" placeholder="Kosongkan jika tidak ingin diubah"></div>
+                                <button type="button" class="btn-primary" style="width: 100%; margin-top: 6px;" onclick="simpanPengaturanProfil()">Simpan Perubahan Profil</button>
                             </div>
 
                             <!-- SUB-TAB 2: BENGKEL -->
                             <div id="set-bengkel" class="set-content-item card-container">
-                                <h3 style="margin-bottom: 20px; border-bottom: 2px solid #f3f4f6; padding-bottom: 10px;">Informasi Bengkel & Struk</h3>
-                                <div class="form-group"><label>Nama Bengkel</label><input type="text" id="atur-toko-nama" class="form-input"></div>
-                                <div class="form-group"><label>Nomor Telepon / WA</label><input type="text" id="atur-toko-telp" class="form-input"></div>
-                                <div class="form-group"><label>Alamat Lengkap</label><textarea id="atur-toko-alamat" class="form-input" rows="2"></textarea></div>
-                                <div class="form-group"><label>Pesan Bawah Struk</label><input type="text" id="atur-toko-pesan" class="form-input"></div>
-                                <button class="btn-primary" style="width: 100%; background: #16a34a;" onclick="simpanPengaturanBengkel()">Simpan Informasi</button>
+                                <div class="section-card-header">
+                                    <h3>Informasi Bengkel &amp; Struk</h3>
+                                    <p>Data ini otomatis tampil di struk cetak serta footer halaman utama.</p>
+                                </div>
+                                <div class="form-group"><label for="atur-toko-nama">Nama Bengkel</label><input type="text" id="atur-toko-nama" class="form-input"></div>
+                                <div class="form-group"><label for="atur-toko-telp">Nomor Telepon / WA</label><input type="text" id="atur-toko-telp" class="form-input"></div>
+                                <div class="form-group"><label for="atur-toko-alamat">Alamat Lengkap</label><textarea id="atur-toko-alamat" class="form-input" rows="2"></textarea></div>
+                                <div class="form-group"><label for="atur-toko-pesan">Pesan Bawah Struk</label><input type="text" id="atur-toko-pesan" class="form-input"></div>
+                                <div class="setting-grid-2">
+                                    <div class="form-group"><label for="atur-toko-ig">Link Instagram</label><input type="url" id="atur-toko-ig" class="form-input" placeholder="https://instagram.com/bengkelanda"></div>
+                                    <div class="form-group"><label for="atur-toko-fb">Link Facebook</label><input type="url" id="atur-toko-fb" class="form-input" placeholder="https://facebook.com/bengkelanda"></div>
+                                </div>
+                                <div class="form-group"><label for="atur-toko-maps">Link Google Maps</label><input type="url" id="atur-toko-maps" class="form-input" placeholder="https://maps.google.com/?q=Jl.+H.+Salim+Kelapa+Dua+Depok"></div>
+                                <button type="button" class="btn-success" style="width: 100%;" onclick="simpanPengaturanBengkel()">Simpan Informasi Bengkel</button>
                             </div>
 
-                            <!-- SUB-TAB 3: MANAJEMEN PENGGUNA -->
-                            <div id="set-pengguna" class="set-content-item card-container">
-                                <h3 style="margin-bottom: 20px; border-bottom: 2px solid #f3f4f6; padding-bottom: 10px;">Kelola Akun Kasir & Admin</h3>
-                                
-                                <div class="stok-header-action" style="margin-bottom: 15px; display: flex; justify-content: space-between; gap: 10px;">
-                                    <input type="text" id="search-pengguna" class="form-input" placeholder="Cari nama atau username..." style="margin-bottom:0; max-width: 300px;">
-                                    <button class="btn-dark" onclick="bukaFormPengguna()">+ Tambah Akun</button>
+                            <!-- SUB-TAB 2b: KATEGORI PRODUK -->
+                            <div id="set-kategori" class="set-content-item card-container">
+                                <div class="section-card-header">
+                                    <h3>Master Kategori Produk</h3>
+                                    <p>Kelola kategori barang (contoh: Sparepart, Oli &amp; Cairan, Minuman). Kategori di sini otomatis muncul sebagai filter di menu Penjualan &amp; Stok.</p>
+                                </div>
+
+                                <div class="stok-header-action">
+                                    <div class="search-input-wrap" style="max-width: 300px;">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                        <input type="text" id="search-kategori-master" class="form-input" placeholder="Cari kategori produk...">
+                                    </div>
+                                    <button type="button" class="btn-primary" onclick="bukaFormKategori()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                                        Tambah Kategori
+                                    </button>
                                 </div>
 
                                 <div class="table-responsive">
-                                    <table class="table-modern theme-black">
+                                    <table class="table-modern">
                                         <thead>
                                             <tr>
-                                                <th>Nama</th>
-                                                <th>Username</th>
-                                                <th>Password</th>
-                                                <th>Role</th>
+                                                <th>Nama Kategori</th>
+                                                <th>Jumlah Produk</th>
                                                 <th>Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="list-kategori-master"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- SUB-TAB 3: DAFTAR JASA SERVIS -->
+                            <div id="set-jasa" class="set-content-item card-container">
+                                <div class="section-card-header">
+                                    <h3>Master Daftar Jasa &amp; Tarif Servis</h3>
+                                    <p>Jasa di sini otomatis muncul sebagai saran cepat di kasir. Di halaman Penjualan Anda tetap bisa mengetik jasa sekali pakai secara manual.</p>
+                                </div>
+
+                                <div class="stok-header-action">
+                                    <div class="search-input-wrap" style="max-width: 300px;">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                        <input type="text" id="search-jasa-master" class="form-input" placeholder="Cari nama jasa atau kategori...">
+                                    </div>
+                                    <button type="button" class="btn-primary" onclick="bukaFormJasa()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                                        Tambah Jasa
+                                    </button>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table-modern">
+                                        <thead>
+                                            <tr>
+                                                <th>Nama Jasa / Layanan</th>
+                                                <th>Kategori</th>
+                                                <th>Tarif (Rp)</th>
+                                                <th>Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="list-jasa-master"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- SUB-TAB 4: POIN & LOYALITAS PELANGGAN -->
+                            <div id="set-poin" class="set-content-item card-container">
+                                <div class="section-card-header">
+                                    <h3>Pengaturan Poin &amp; Loyalitas Pelanggan</h3>
+                                    <p>Atur perolehan poin otomatis setiap kali pelanggan terdaftar melakukan transaksi.</p>
+                                </div>
+
+                                <div class="setting-row">
+                                    <div class="setting-row-info">
+                                        <strong>Aktifkan Sistem Poin Pelanggan</strong>
+                                        <small>Transaksi atas nama "Umum" tidak memperoleh poin secara otomatis.</small>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="poin-aktif" checked onchange="updatePreviewPoin()">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="setting-row">
+                                    <div class="setting-row-info">
+                                        <strong>Hitung Poin dari Jasa / Servis</strong>
+                                        <small>Jika dimatikan, poin hanya dihitung dari pembelian barang/sparepart.</small>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="poin-termasuk-jasa" checked onchange="updatePreviewPoin()">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="setting-grid-2">
+                                    <div class="form-group">
+                                        <label for="poin-kelipatan">Nominal per Kelipatan (Rp)</label>
+                                        <input type="number" id="poin-kelipatan" class="form-input" min="1000" step="1000" value="10000" oninput="updatePreviewPoin()">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="poin-jumlah">Jumlah Poin per Kelipatan</label>
+                                        <input type="number" id="poin-jumlah" class="form-input" min="1" value="1" oninput="updatePreviewPoin()">
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="poin-nilai-tukar">Nilai Tukar / Estimasi Diskon 1 Poin (Rp)</label>
+                                    <input type="number" id="poin-nilai-tukar" class="form-input" min="0" step="100" value="500" oninput="updatePreviewPoin()">
+                                </div>
+
+                                <div class="preview-info-box" id="poin-preview-box">
+                                    Contoh: Pelanggan berbelanja <strong>Rp 100.000</strong> akan mendapatkan <strong>10 poin</strong> (estimasi nilai tukar <strong>Rp 5.000</strong>).
+                                </div>
+
+                                <button type="button" class="btn-success" style="width: 100%;" onclick="simpanPengaturanPoin()">Simpan Pengaturan Poin</button>
+                            </div>
+
+                            <!-- SUB-TAB 5: NON-TUNAI, REKENING & QRIS DINAMIS -->
+                            <div id="set-payment" class="set-content-item card-container">
+                                <div class="section-card-header">
+                                    <h3>Pembayaran Non-Tunai &amp; QR Bayar Dinamis</h3>
+                                    <p>Atur nomor rekening transfer perusahaan dan QRIS agar otomatis tampil sesuai nominal tagihan saat checkout.</p>
+                                </div>
+
+                                <div class="stok-header-action" style="margin-bottom: 12px;">
+                                    <div>
+                                        <strong style="font-size: 14px; color: var(--slate-900);">Rekening Bank / E-Wallet Perusahaan</strong>
+                                        <div style="font-size: 12px; color: var(--slate-500);">Tampil saat kasir memilih metode <strong>Debit / Transfer</strong>.</div>
+                                    </div>
+                                    <button type="button" class="btn-primary" style="padding: 8px 13px; font-size: 12.5px;" onclick="bukaFormRekening()">+ Tambah Rekening</button>
+                                </div>
+
+                                <div class="table-responsive" style="margin-bottom: 24px;">
+                                    <table class="table-modern">
+                                        <thead>
+                                            <tr>
+                                                <th>Bank / E-Wallet</th>
+                                                <th>No. Rekening / Akun</th>
+                                                <th>Atas Nama</th>
+                                                <th>Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="list-rekening-setting"></tbody>
+                                    </table>
+                                </div>
+
+                                <div class="section-card-header" style="margin-top: 6px;">
+                                    <h3>Pengaturan QRIS / QR Bayar Dinamis</h3>
+                                    <p>Masukkan string payload QRIS statis toko Anda (diawali <code>000201...</code>) agar otomatis dikonversi menjadi <strong>QRIS Dinamis</strong> berisi nominal tagihan tepat.</p>
+                                </div>
+
+                                <div class="qris-settings-grid">
+                                    <div>
+                                        <div class="setting-grid-2">
+                                            <div class="form-group">
+                                                <label for="pay-qris-nama">Nama Merchant QRIS</label>
+                                                <input type="text" id="pay-qris-nama" class="form-input" placeholder="BENGKEL MOTOR TRISNO" oninput="updatePreviewQrisSettings()">
+                                            </div>
+                                            <div class="form-group">
+                                                <label for="pay-qris-kota">Kota Merchant</label>
+                                                <input type="text" id="pay-qris-kota" class="form-input" placeholder="DEPOK">
+                                            </div>
+                                        </div>
+
+                                        <div class="form-group">
+                                            <label for="pay-qris-payload">Payload String QRIS Statis <span style="color: var(--slate-400); font-weight: 500;">(Opsional)</span></label>
+                                            <textarea id="pay-qris-payload" class="form-input mono" rows="3" placeholder="00020101021126... (tempel hasil scan QRIS statis resmi Anda)" style="font-size: 12px;"></textarea>
+                                            <small style="font-size: 11.5px; color: var(--slate-500); display: block; margin-top: -8px;">Jika kosong, sistem membuat QR pembayaran dinamis informatif (mode demo).</small>
+                                        </div>
+
+                                        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px;">
+                                            <label for="upload-qris-img" class="btn-secondary" style="cursor: pointer; font-size: 12.5px; padding: 8px 13px;">Upload Gambar QRIS Statis</label>
+                                            <input type="file" id="upload-qris-img" accept="image/*" style="display: none;" onchange="uploadGambarQris(event)">
+                                            <button type="button" id="btn-hapus-qris-img" class="btn-danger" style="display: none; font-size: 12px; padding: 7px 11px;" onclick="hapusGambarQris()">Hapus Gambar</button>
+                                        </div>
+
+                                        <img id="pay-qris-img-preview" alt="Preview Gambar QRIS" style="display: none; max-width: 140px; border-radius: 10px; border: 1px solid var(--slate-200); margin-bottom: 14px; background: #fff; padding: 6px;">
+
+                                        <button type="button" class="btn-success" style="width: 100%;" onclick="simpanPengaturanQris()">Simpan Pengaturan Non-Tunai &amp; QRIS</button>
+                                    </div>
+
+                                    <div class="qris-preview-card">
+                                        <span class="badge-pill amber" id="pay-qris-mode-badge">Mode QR Demo Informatif</span>
+                                        <div class="qris-canvas-holder" id="pay-qris-live-preview"></div>
+                                        <div style="font-size: 12px; color: var(--slate-500);">Simulasi QR untuk tagihan<br><strong style="color: var(--slate-900); font-size: 14px;">Rp 50.000</strong></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SUB-TAB 6: STRUK, PAJAK & BACKUP DATA -->
+                            <div id="set-struk" class="set-content-item card-container">
+                                <div class="section-card-header">
+                                    <h3>Pengaturan Kasir, Struk &amp; Pajak</h3>
+                                    <p>Sesuaikan pajak transaksi (PPN), ukuran kertas struk thermal, serta cadangkan data aplikasi.</p>
+                                </div>
+
+                                <div class="setting-row">
+                                    <div class="setting-row-info">
+                                        <strong>Aktifkan Pajak (PPN) di Kasir</strong>
+                                        <small>Menambahkan persentase pajak otomatis ke total tagihan saat checkout.</small>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="pos-pajak-aktif">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="setting-grid-2">
+                                    <div class="form-group">
+                                        <label for="pos-pajak-persen">Persentase Pajak / PPN (%)</label>
+                                        <input type="number" id="pos-pajak-persen" class="form-input" min="0" max="50" step="0.5" value="11">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="pos-lebar-kertas">Ukuran Kertas Struk Thermal</label>
+                                        <select id="pos-lebar-kertas" class="form-input">
+                                            <option value="58mm">58mm (Thermal Kecil)</option>
+                                            <option value="80mm">80mm (Thermal Lebar)</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="setting-row">
+                                    <div class="setting-row-info">
+                                        <strong>Tampilkan Perolehan Poin di Struk</strong>
+                                        <small>Mencetak poin didapat dan total poin pelanggan pada nota.</small>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="pos-tampil-poin" checked>
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+
+                                <button type="button" class="btn-primary" style="width: 100%; margin-bottom: 24px;" onclick="simpanPengaturanPos()">Simpan Pengaturan Struk &amp; Pajak</button>
+
+                                <div class="section-card-header" style="margin-top: 6px;">
+                                    <h3>Cadangan &amp; Pemulihan Data (Backup JSON)</h3>
+                                    <p>Unduh salinan seluruh data bengkel ke komputer Anda atau pulihkan kapan saja.</p>
+                                </div>
+
+                                <div class="backup-card-grid" style="margin-bottom: 22px;">
+                                    <div class="backup-box">
+                                        <strong>Export Backup Data</strong>
+                                        <p>Menyimpan stok, riwayat, pelanggan, daftar jasa, kategori, dan pengaturan ke satu file <code>.json</code>.</p>
+                                        <button type="button" class="btn-success" onclick="exportBackupJSON()">Download Backup (.json)</button>
+                                    </div>
+                                    <div class="backup-box">
+                                        <strong>Restore dari File Backup</strong>
+                                        <p>Memulihkan data dari file cadangan <code>.json</code> yang pernah Anda unduh sebelumnya.</p>
+                                        <label for="import-backup-json" class="btn-secondary" style="cursor: pointer; text-align: center;">Pilih File Backup (.json)</label>
+                                        <input type="file" id="import-backup-json" accept=".json" style="display: none;" onchange="importBackupJSON(event)">
+                                    </div>
+                                </div>
+
+                                <!-- Zona Berbahaya: Reset Semua Data ke Setelan Awal -->
+                                <div style="border: 1px solid var(--danger-border); background: var(--danger-light); border-radius: 10px; padding: 16px 18px;">
+                                    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap;">
+                                        <div style="flex: 1; min-width: 220px;">
+                                            <strong style="display: block; font-size: 14px; color: var(--danger); margin-bottom: 3px;">Zona Berbahaya — Reset Semua Data</strong>
+                                            <p style="font-size: 12.5px; color: var(--slate-700); margin: 0; line-height: 1.5;">
+                                                Menghapus seluruh stok barang, riwayat transaksi, data pelanggan, shift kasir, rekening non-tunai, dan mengembalikan pengaturan ke awal. Akun <strong>Admin Utama</strong> tetap aman. Memerlukan verifikasi <strong>kode OTP email</strong>.
+                                            </p>
+                                        </div>
+                                        <button type="button" class="btn-danger" onclick="bukaModalFactoryReset()">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                                            Reset Semua Data
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SUB-TAB 6: MANAJEMEN PENGGUNA -->
+                            <div id="set-pengguna" class="set-content-item card-container">
+                                <div class="section-card-header">
+                                    <h3>Kelola Akun &amp; Persetujuan (ACC) User</h3>
+                                    <p>Tinjau pendaftar baru berstatus <strong>User</strong>, lalu ACC menjadi <strong>Kasir</strong> atau <strong>Admin</strong> sesuai kebutuhan.</p>
+                                </div>
+
+                                <div class="user-filter-pills" id="user-filter-pills">
+                                    <button type="button" class="user-filter-btn active" data-filter="semua" onclick="setFilterPengguna('semua')">
+                                        Semua <span class="pill-count" id="count-user-semua">0</span>
+                                    </button>
+                                    <button type="button" class="user-filter-btn" data-filter="pending" onclick="setFilterPengguna('pending')">
+                                        Menunggu ACC <span class="pill-count warn" id="count-user-pending">0</span>
+                                    </button>
+                                    <button type="button" class="user-filter-btn" data-filter="aktif" onclick="setFilterPengguna('aktif')">
+                                        Aktif <span class="pill-count" id="count-user-aktif">0</span>
+                                    </button>
+                                </div>
+
+                                <div class="stok-header-action">
+                                    <div class="search-input-wrap" style="max-width: 300px;">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                                        <input type="text" id="search-pengguna" class="form-input" placeholder="Cari nama atau username...">
+                                    </div>
+                                    <button type="button" class="btn-primary" onclick="bukaFormPengguna()">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                                        Tambah Akun
+                                    </button>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table-modern">
+                                        <thead>
+                                            <tr>
+                                                <th>Pengguna</th>
+                                                <th>Username</th>
+                                                <th>Role &amp; Status</th>
+                                                <th>Aksi / ACC</th>
                                             </tr>
                                         </thead>
                                         <tbody id="list-pengguna"></tbody>
@@ -331,44 +1799,449 @@
         </main>
     </div>
 
-    <!-- MODAL KONFIRMASI PEMBAYARAN -->
-    <div id="modal-konfirmasi-bayar" class="modal-overlay">
-        <div class="modal-box">
-            <h3 style="margin-bottom: 15px; color: #2563eb; text-align: center;">Konfirmasi Pembayaran</h3>
-            <div style="background: #f9fafb; padding: 15px; border-radius: 6px; border: 1px solid #e5e7eb; margin-bottom: 20px; font-size: 14px;">
-                <p style="margin-bottom: 5px;"><strong>Pelanggan:</strong> <span id="konfirmasi-pelanggan"></span></p>
-                <p style="margin-bottom: 5px;"><strong>Metode:</strong> <span id="konfirmasi-metode"></span></p>
-                <hr style="border: 0; border-top: 1px dashed #d1d5db; margin: 10px 0;">
-                <div id="konfirmasi-barang" style="margin-bottom: 10px; max-height: 150px; overflow-y: auto;"></div>
-                <hr style="border: 0; border-top: 1px dashed #d1d5db; margin: 10px 0;">
-                <p style="font-size: 18px; font-weight: bold; text-align: right; color: #10b981;">Total: <span id="konfirmasi-total"></span></p>
+    <!-- =====================================================
+         MODALS
+         ===================================================== -->
+
+    <!-- MODAL LUPA PASSWORD & PULIHKAN ADMIN -->
+    <div id="modal-reset-password" class="modal-overlay">
+        <div class="modal-box" style="max-width: 440px;">
+            <div class="modal-header">
+                <h3>Pemulihan Akun &amp; Password</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupModalResetPassword()" aria-label="Tutup">×</button>
             </div>
-            <div style="display: flex; justify-content: space-between; gap: 10px;">
-                <button class="btn-dark" style="flex: 1;" onclick="tutupKonfirmasiBayar()">Batal</button>
-                <button class="btn-primary" style="flex: 1; background: #10b981;" onclick="prosesBayar()">Cetak Struk</button>
+
+            <div class="modal-tabs">
+                <button type="button" class="modal-tab-btn active" id="reset-tab-btn-email" onclick="switchResetTab('email')">Verifikasi Email (OTP)</button>
+                <button type="button" class="modal-tab-btn" id="reset-tab-btn-admin" onclick="switchResetTab('admin')">Pulihkan Admin</button>
+            </div>
+
+            <!-- PANE 1: RESET VIA EMAIL OTP -->
+            <div id="reset-pane-email" class="modal-pane active">
+                <!-- Step 1: Cari Akun via Email / Username -->
+                <div id="reset-step-1">
+                    <p style="font-size: 13px; color: var(--slate-600); margin-bottom: 14px;">
+                        Masukkan <strong>email terdaftar</strong> atau <strong>username</strong> akun Anda untuk menerima kode verifikasi (OTP) 6 digit.
+                    </p>
+                    <div class="form-group">
+                        <label for="reset-email-input">Email atau Username Terdaftar</label>
+                        <input type="text" id="reset-email-input" class="form-input" placeholder="Cth: budi@gmail.com atau budi_user">
+                    </div>
+                    <div id="reset-email-alert" class="auth-alert error" style="margin-bottom: 12px;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                        <span id="reset-email-alert-text">Akun tidak ditemukan.</span>
+                    </div>
+                    <div class="modal-footer" style="margin-top: 8px; padding-top: 14px;">
+                        <button type="button" class="btn-secondary" onclick="tutupModalResetPassword()">Batal</button>
+                        <button type="button" class="btn-primary" onclick="kirimKodeOTP()">Kirim Kode OTP</button>
+                    </div>
+                </div>
+
+                <!-- Step 2: Masukkan OTP + Password Baru -->
+                <div id="reset-step-2" style="display: none;">
+                    <div id="otp-demo-box" class="otp-demo-box show">
+                        <div style="font-weight: 700; color: var(--slate-800);">Kode Verifikasi (Mode Simulasi Lokal)</div>
+                        <div class="otp-demo-code" id="otp-demo-code">000000</div>
+                        <small style="color: var(--slate-500);">Tujuan: <span id="otp-target-email">-</span> · Berlaku 5 menit.<br>Hubungkan EmailJS / server SMTP untuk kirim email asli otomatis.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reset-otp-input">Kode Verifikasi OTP (6 Digit)</label>
+                        <input type="text" id="reset-otp-input" class="form-input otp-input" maxlength="6" placeholder="••••••">
+                    </div>
+                    <div class="form-group">
+                        <label for="reset-new-password">Password Baru</label>
+                        <input type="password" id="reset-new-password" class="form-input" placeholder="Minimal 6 karakter">
+                    </div>
+                    <div class="form-group">
+                        <label for="reset-confirm-password">Ulangi Password Baru</label>
+                        <input type="password" id="reset-confirm-password" class="form-input" placeholder="Konfirmasi password baru">
+                    </div>
+                    <div id="reset-otp-alert" class="auth-alert error" style="margin-bottom: 12px;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                        <span id="reset-otp-alert-text">Kode OTP salah.</span>
+                    </div>
+                    <div class="modal-footer between" style="margin-top: 8px; padding-top: 14px;">
+                        <button type="button" class="btn-secondary" onclick="kembaliKeStepEmail()">← Ubah Email</button>
+                        <button type="button" class="btn-success" onclick="verifikasiDanResetPassword()">Verifikasi &amp; Simpan</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANE 2: PULIHKAN ADMIN UTAMA (MASTER KEY) -->
+            <div id="reset-pane-admin" class="modal-pane">
+                <p style="font-size: 13px; color: var(--slate-600); margin-bottom: 14px;">
+                    Gunakan <strong>PIN Darurat (Master Key)</strong> jika akun <strong>Admin Utama</strong> tidak sengaja terhapus atau lupa password. Data kasir, user, stok, dan transaksi <strong>tidak akan terhapus</strong>.
+                </p>
+                <div class="form-group">
+                    <label for="input-master-key">PIN Darurat (Master Key)</label>
+                    <input type="password" id="input-master-key" class="form-input" placeholder="Masukkan Master Key...">
+                </div>
+                <div class="form-group">
+                    <label for="input-admin-new-pass">Password Admin Baru <span style="color: var(--slate-400); font-weight: 500;">(Opsional, default: 123)</span></label>
+                    <input type="password" id="input-admin-new-pass" class="form-input" placeholder="Kosongkan untuk gunakan password default (123)">
+                </div>
+                <div class="modal-footer" style="margin-top: 8px; padding-top: 14px;">
+                    <button type="button" class="btn-secondary" onclick="tutupModalResetPassword()">Batal</button>
+                    <button type="button" class="btn-danger" onclick="eksekusiResetPassword()">Pulihkan Admin Utama</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- MODAL TAMBAH STOK -->
+    <!-- MODAL KONFIRMASI PEMBAYARAN -->
+    <div id="modal-konfirmasi-bayar" class="modal-overlay">
+        <div class="modal-box" style="max-width: 470px;">
+            <div class="modal-header">
+                <h3>Konfirmasi Pembayaran</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupKonfirmasiBayar()" aria-label="Tutup">×</button>
+            </div>
+            <div class="receipt-summary-box" style="margin-bottom: 14px;">
+                <div class="receipt-summary-row">
+                    <span>Pelanggan</span>
+                    <strong id="konfirmasi-pelanggan">—</strong>
+                </div>
+                <div class="receipt-summary-row">
+                    <span>Metode Pembayaran</span>
+                    <strong id="konfirmasi-metode">—</strong>
+                </div>
+                <hr>
+                <div id="konfirmasi-barang" style="max-height: 140px; overflow-y: auto;"></div>
+                <hr>
+                <div id="konfirmasi-extra" style="margin-bottom: 8px;"></div>
+                <div class="receipt-total-row">
+                    <span>Total Tagihan</span>
+                    <span id="konfirmasi-total">Rp 0</span>
+                </div>
+            </div>
+
+            <!-- Opsi Mekanik & Status Pembayaran (Lunas vs DP / Belum Lunas) -->
+            <div class="form-group" style="margin-bottom: 10px;">
+                <label for="input-nama-mekanik">Nama Mekanik <span style="color: var(--slate-400); font-weight: 500;">(Opsional)</span></label>
+                <input type="text" id="input-nama-mekanik" class="form-input" placeholder="Cth: Pak Trisno, Andi..." style="margin-bottom: 0;">
+            </div>
+
+            <div class="status-bayar-pills">
+                <button type="button" class="status-bayar-btn active lunas" id="btn-status-lunas" onclick="setStatusBayarCheckout('lunas')">Lunas</button>
+                <button type="button" class="status-bayar-btn dp" id="btn-status-dp" onclick="setStatusBayarCheckout('belum_lunas')">DP / Belum Lunas</button>
+            </div>
+
+            <div id="checkout-dp-box" class="checkout-dp-box">
+                <div class="form-group" style="margin-bottom: 8px;">
+                    <label for="input-nominal-dp" style="color: #78350f;">Nominal DP / Bayar Awal (Rp)</label>
+                    <input type="number" id="input-nominal-dp" class="form-input" min="0" value="0" placeholder="0" oninput="hitungSisaPiutangCheckout()" style="margin-bottom: 0; font-weight: 700;">
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 13px; color: #92400e; font-weight: 700; font-variant-numeric: tabular-nums;">
+                    <span>Sisa Piutang</span>
+                    <strong id="checkout-sisa-piutang" style="color: #b45309; font-size: 15px;">Rp 0</strong>
+                </div>
+            </div>
+
+            <!-- Panel 1: Tunai (Uang Diterima & Kembalian) -->
+            <div id="checkout-panel-cash" class="checkout-pay-panel">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="input-uang-diterima">Uang Diterima (Rp)</label>
+                    <input type="number" id="input-uang-diterima" class="form-input" placeholder="0" min="0" oninput="hitungKembalianCheckout()" style="margin-bottom: 0; font-size: 16px; font-weight: 700;">
+                </div>
+                <div class="quick-cash-grid">
+                    <button type="button" class="quick-cash-btn" onclick="setUangCepat('pas')">Uang Pas</button>
+                    <button type="button" class="quick-cash-btn" onclick="setUangCepat(50000)">50rb</button>
+                    <button type="button" class="quick-cash-btn" onclick="setUangCepat(100000)">100rb</button>
+                    <button type="button" class="quick-cash-btn" onclick="setUangCepat(200000)">200rb</button>
+                </div>
+                <div class="kembalian-bar" id="kembalian-bar">
+                    <span id="kembalian-label">Kembalian</span>
+                    <strong id="kembalian-nilai">Rp 0</strong>
+                </div>
+            </div>
+
+            <!-- Panel 2: Transfer / Debit (Rekening Perusahaan) -->
+            <div id="checkout-panel-debit" class="checkout-pay-panel">
+                <div style="font-size: 12.5px; font-weight: 700; color: var(--slate-700); margin-bottom: 10px;">Transfer ke Rekening Perusahaan:</div>
+                <div id="checkout-bank-list"></div>
+            </div>
+
+            <!-- Panel 3: QRIS Dinamis -->
+            <div id="checkout-panel-qris" class="checkout-pay-panel">
+                <div class="qris-display-box">
+                    <span class="badge-pill blue" id="checkout-qris-merchant">QRIS Dinamis</span>
+                    <div class="qris-nominal-pill" id="checkout-qris-amount">Rp 0</div>
+                    <div class="qris-canvas-holder" id="checkout-qris-container"></div>
+                    <small style="font-size: 11.5px; color: var(--slate-500);">Minta pelanggan scan QR di atas sesuai nominal tagihan.</small>
+                </div>
+            </div>
+
+            <div class="modal-footer" style="margin-top: 0; border-top: none; padding-top: 0;">
+                <button type="button" class="btn-secondary" style="flex: 1;" onclick="tutupKonfirmasiBayar()">Batal</button>
+                <button type="button" class="btn-success" style="flex: 1.5;" onclick="prosesBayar()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                    Konfirmasi &amp; Selesai
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL STRUK SELESAI (CETAK & KIRIM WHATSAPP) -->
+    <div id="modal-struk-selesai" class="modal-overlay">
+        <div class="modal-box" style="max-width: 420px; text-align: center;">
+            <div class="success-check-circle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </div>
+            <h3 style="font-size: 20px; font-weight: 800; color: var(--slate-900); margin-bottom: 4px;">Transaksi Berhasil!</h3>
+            <p style="font-size: 13px; color: var(--slate-500); margin-bottom: 16px;" id="selesai-trx-info">No. TRX-000</p>
+
+            <div class="receipt-summary-box" style="text-align: left;">
+                <div class="receipt-summary-row">
+                    <span>Total Tagihan</span>
+                    <strong id="selesai-total">Rp 0</strong>
+                </div>
+                <div class="receipt-summary-row" id="selesai-cash-row" style="display: none;">
+                    <span>Uang Diterima</span>
+                    <strong id="selesai-diterima">Rp 0</strong>
+                </div>
+                <div class="receipt-summary-row" id="selesai-kembali-row" style="display: none; color: var(--emerald-hover);">
+                    <span>Kembalian</span>
+                    <strong id="selesai-kembali" style="color: var(--emerald-hover); font-size: 16px;">Rp 0</strong>
+                </div>
+                <div class="receipt-summary-row" id="selesai-poin-row" style="display: none; color: #b45309; margin-bottom: 0;">
+                    <span>Poin Didapat</span>
+                    <strong id="selesai-poin" style="color: #b45309;">+0 poin</strong>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                <button type="button" class="btn-primary" onclick="cetakNotaTerakhir()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    Cetak Struk
+                </button>
+                <button type="button" class="btn-wa" onclick="kirimWhatsAppNotaTerakhir()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                    Kirim WA
+                </button>
+            </div>
+            <button type="button" class="btn-secondary" style="width: 100%;" onclick="tutupModalStrukSelesai()">Selesai · Transaksi Baru</button>
+        </div>
+    </div>
+
+    <!-- MODAL SHIFT KASIR & TUTUP KAS -->
+    <div id="modal-shift" class="modal-overlay">
+        <div class="modal-box" style="max-width: 490px;">
+            <div class="modal-header">
+                <h3>Shift Kasir &amp; Tutup Kas</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupModalShift()" aria-label="Tutup">×</button>
+            </div>
+
+            <!-- View 1: Buka Shift -->
+            <div id="shift-view-buka">
+                <p style="font-size: 13px; color: var(--slate-600); margin-bottom: 14px;">
+                    Belum ada shift aktif. Masukkan <strong>modal awal uang laci</strong> sebelum mulai melayani transaksi tunai.
+                </p>
+                <div class="form-group">
+                    <label for="shift-modal-awal">Modal Awal Laci (Rp)</label>
+                    <input type="number" id="shift-modal-awal" class="form-input" min="0" placeholder="Cth: 200000" style="font-size: 16px; font-weight: 700;">
+                </div>
+                <div class="form-group">
+                    <label for="shift-catatan-buka">Catatan Shift <span style="color: var(--slate-400); font-weight: 500;">(Opsional)</span></label>
+                    <input type="text" id="shift-catatan-buka" class="form-input" placeholder="Cth: Shift Pagi">
+                </div>
+                <button type="button" class="btn-success" style="width: 100%; margin-bottom: 18px;" onclick="bukaShiftKasir()">Buka Shift Kasir</button>
+            </div>
+
+            <!-- View 2: Shift Aktif & Tutup Kas -->
+            <div id="shift-view-aktif" style="display: none;">
+                <div class="receipt-summary-box" style="padding: 11px 13px; margin-bottom: 12px;">
+                    <div class="receipt-summary-row" style="margin-bottom: 2px;">
+                        <span>Kasir Bertugas</span>
+                        <strong id="shift-info-kasir">-</strong>
+                    </div>
+                    <div class="receipt-summary-row" style="margin-bottom: 2px;">
+                        <span>Waktu Buka</span>
+                        <strong id="shift-info-waktu" class="mono" style="font-size: 12px;">-</strong>
+                    </div>
+                    <div class="receipt-summary-row" style="margin-bottom: 0;">
+                        <span>Transaksi Tercatat</span>
+                        <strong id="shift-sum-trx">0 transaksi</strong>
+                    </div>
+                </div>
+
+                <div class="shift-summary-grid">
+                    <div class="shift-stat-tile"><span>Modal Awal</span><strong id="shift-sum-modal">Rp 0</strong></div>
+                    <div class="shift-stat-tile"><span>Penjualan Tunai</span><strong id="shift-sum-tunai">Rp 0</strong></div>
+                    <div class="shift-stat-tile"><span>Pelunasan Tunai</span><strong id="shift-sum-pelunasan">Rp 0</strong></div>
+                    <div class="shift-stat-tile"><span>Non-Tunai (Bank/QR)</span><strong id="shift-sum-nontunai">Rp 0</strong></div>
+                    <div class="shift-stat-tile"><span>Total Kas Keluar</span><strong id="shift-sum-keluar" style="color: var(--danger-hover);">-Rp 0</strong></div>
+                    <div class="shift-stat-tile highlight">
+                        <span style="margin: 0; color: var(--primary); font-weight: 700;">Uang Laci Seharusnya (Sistem)</span>
+                        <strong id="shift-sum-seharusnya">Rp 0</strong>
+                    </div>
+                </div>
+
+                <div class="shift-expense-box">
+                    <div style="font-size: 12.5px; font-weight: 700; color: var(--slate-800); margin-bottom: 8px;">Catat Pengeluaran Kas Laci / Kasbon</div>
+                    <div style="display: flex; gap: 7px; margin-bottom: 8px;">
+                        <input type="text" id="shift-keluar-ket" class="form-input" placeholder="Ket: Beli minum, ongkir..." style="flex: 1.6; margin-bottom: 0; padding: 8px 10px; font-size: 13px;">
+                        <input type="number" id="shift-keluar-nom" class="form-input" placeholder="Rp" min="0" style="flex: 1; margin-bottom: 0; padding: 8px 10px; font-size: 13px;">
+                        <button type="button" class="btn-dark" style="padding: 8px 12px; font-size: 12.5px;" onclick="tambahKasKeluarShift()">+</button>
+                    </div>
+                    <div id="shift-keluar-list"></div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label for="shift-uang-aktual">Hitung Uang Fisik di Laci (Rp)</label>
+                    <input type="number" id="shift-uang-aktual" class="form-input" min="0" placeholder="0" oninput="hitungSelisihShift()" style="margin-bottom: 0; font-size: 16px; font-weight: 700;">
+                </div>
+                <div class="kembalian-bar" id="shift-selisih-bar" style="margin-bottom: 14px;">
+                    <span id="shift-selisih-label">Selisih Kas (Pas)</span>
+                    <strong id="shift-selisih-nilai">Rp 0</strong>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1.3fr; gap: 9px; margin-bottom: 18px;">
+                    <button type="button" class="btn-secondary" onclick="tutupShiftKasir(false)">Tutup Tanpa Cetak</button>
+                    <button type="button" class="btn-danger" onclick="tutupShiftKasir(true)">Tutup Shift &amp; Cetak</button>
+                </div>
+            </div>
+
+            <div style="border-top: 1px solid var(--slate-200); padding-top: 12px;">
+                <div style="font-size: 12px; font-weight: 700; color: var(--slate-500); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">Riwayat Tutup Shift Terakhir</div>
+                <div id="shift-history-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PELUNASAN PIUTANG -->
+    <div id="modal-lunasi" class="modal-overlay">
+        <div class="modal-box" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3>Pelunasan Piutang / Sisa DP</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupModalLunasi()" aria-label="Tutup">×</button>
+            </div>
+            <div class="receipt-summary-box" style="margin-bottom: 14px;">
+                <div class="receipt-summary-row"><span>Pelanggan</span><strong id="lunasi-pelanggan">-</strong></div>
+                <div class="receipt-summary-row"><span>Total Nota</span><strong id="lunasi-total">Rp 0</strong></div>
+                <div class="receipt-summary-row"><span>Sudah Dibayar (DP)</span><strong id="lunasi-dp">Rp 0</strong></div>
+                <hr>
+                <div class="receipt-total-row" style="color: #b45309;"><span>Sisa Tagihan</span><span id="lunasi-sisa">Rp 0</span></div>
+            </div>
+            <div class="form-group">
+                <label for="lunasi-metode">Metode Pelunasan</label>
+                <select id="lunasi-metode" class="form-input">
+                    <option value="Cash">Cash (Tunai)</option>
+                    <option value="Debit">Kartu Debit / Transfer</option>
+                    <option value="QRIS">QRIS</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="tutupModalLunasi()">Batal</button>
+                <button type="button" class="btn-success" onclick="eksekusiLunasi()">Tandai Lunas</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL RIWAYAT SERVIS PELANGGAN -->
+    <div id="modal-riwayat-servis" class="modal-overlay">
+        <div class="modal-box" style="max-width: 500px;">
+            <div class="modal-header">
+                <div>
+                    <h3 id="srv-hist-nama">Riwayat Servis Pelanggan</h3>
+                    <div style="font-size: 12px; color: var(--slate-500); margin-top: 2px;" id="srv-hist-motor">-</div>
+                </div>
+                <button type="button" class="modal-close-btn" onclick="tutupModalRiwayatServis()" aria-label="Tutup">×</button>
+            </div>
+
+            <div class="shift-summary-grid" style="margin-bottom: 14px;">
+                <div class="shift-stat-tile"><span>Total Kunjungan</span><strong id="srv-hist-count">0×</strong></div>
+                <div class="shift-stat-tile"><span>Total Belanja</span><strong id="srv-hist-total" style="color: var(--primary);">Rp 0</strong></div>
+            </div>
+
+            <div id="srv-hist-list" style="max-height: 290px; overflow-y: auto; margin-bottom: 14px;"></div>
+
+            <div class="modal-footer between" style="margin-top: 0;">
+                <button type="button" class="btn-wa" onclick="kirimPengingatServisWA()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                    Pengingat Servis WA
+                </button>
+                <button type="button" class="btn-secondary" onclick="tutupModalRiwayatServis()">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TAMBAH/EDIT REKENING PERUSAHAAN -->
+    <div id="modal-rekening" class="modal-overlay">
+        <div class="modal-box" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3 id="modal-rek-title">Tambah Rekening / E-Wallet</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupFormRekening()" aria-label="Tutup">×</button>
+            </div>
+            <div class="form-group">
+                <label for="modal-rek-bank">Nama Bank / E-Wallet</label>
+                <input type="text" id="modal-rek-bank" class="form-input" placeholder="Cth: BCA, BRI, Mandiri, Dana">
+            </div>
+            <div class="form-group">
+                <label for="modal-rek-nomor">Nomor Rekening / No. HP</label>
+                <input type="text" id="modal-rek-nomor" class="form-input mono" placeholder="Cth: 1234567890">
+            </div>
+            <div class="form-group">
+                <label for="modal-rek-nama">Atas Nama</label>
+                <input type="text" id="modal-rek-nama" class="form-input" placeholder="Cth: Bengkel Motor Trisno">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="tutupFormRekening()">Batal</button>
+                <button type="button" class="btn-primary" onclick="simpanRekening()">Simpan Rekening</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TAMBAH/EDIT STOK -->
     <div id="modal-stok" class="modal-overlay">
         <div class="modal-box">
-            <h3 id="modal-stok-title" style="margin-bottom: 20px;">Tambah Stok Barang Baru</h3>
-            <div class="form-group">
-                <label>Nama Barang</label>
-                <input type="text" id="modal-nama-barang" class="form-input" placeholder="Cth: Oli Mesin">
+            <div class="modal-header">
+                <h3 id="modal-stok-title">Tambah Stok Barang Baru</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupFormStok()" aria-label="Tutup">×</button>
             </div>
             <div class="form-group">
-                <label>Harga Barang (Rp)</label>
-                <input type="number" id="modal-harga-barang" class="form-input" placeholder="0">
+                <label for="modal-nama-barang">Nama Barang</label>
+                <input type="text" id="modal-nama-barang" class="form-input" placeholder="Cth: Oli Mesin / Teh Botol">
             </div>
             <div class="form-group">
-                <label>Jumlah Stok</label>
-                <input type="number" id="modal-stok-barang" class="form-input" placeholder="0">
+                <label for="modal-kategori-barang">Kategori Produk</label>
+                <select id="modal-kategori-barang" class="form-input"></select>
             </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 25px;">
-                <button class="btn-dark" onclick="tutupFormStok()">Batal</button>
-                <button id="btn-simpan-stok" class="btn-primary" onclick="simpanStok()">Simpan Barang</button>
+            <div class="setting-grid-2">
+                <div class="form-group" id="group-harga-modal">
+                    <label for="modal-harga-modal-barang">Harga Modal (Rp)</label>
+                    <input type="number" id="modal-harga-modal-barang" class="form-input" min="0" placeholder="0" oninput="updatePreviewMarginBarang()">
+                </div>
+                <div class="form-group">
+                    <label for="modal-harga-barang">Harga Jual (Rp)</label>
+                    <input type="number" id="modal-harga-barang" class="form-input" min="0" placeholder="0" oninput="updatePreviewMarginBarang()">
+                </div>
+            </div>
+            <div id="preview-margin-barang" style="font-size: 12px; color: var(--slate-500); margin: -6px 0 12px; display: none;"></div>
+            <div class="form-group">
+                <label for="modal-stok-barang">Jumlah Stok</label>
+                <input type="number" id="modal-stok-barang" class="form-input" min="0" placeholder="0">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="tutupFormStok()">Batal</button>
+                <button type="button" id="btn-simpan-stok" class="btn-primary" onclick="simpanStok()">Simpan Barang</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TAMBAH/EDIT KATEGORI PRODUK -->
+    <div id="modal-kategori" class="modal-overlay">
+        <div class="modal-box" style="max-width: 390px;">
+            <div class="modal-header">
+                <h3 id="modal-kategori-title">Tambah Kategori Produk</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupFormKategori()" aria-label="Tutup">×</button>
+            </div>
+            <div class="form-group">
+                <label for="modal-kategori-nama">Nama Kategori</label>
+                <input type="text" id="modal-kategori-nama" class="form-input" placeholder="Cth: Minuman, Sparepart, Ban">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="tutupFormKategori()">Batal</button>
+                <button type="button" id="btn-simpan-kategori" class="btn-primary" onclick="simpanKategoriMaster()">Simpan Kategori</button>
             </div>
         </div>
     </div>
@@ -376,13 +2249,16 @@
     <!-- MODAL EDIT & PRINT RIWAYAT -->
     <div id="modal-riwayat" class="modal-overlay">
         <div class="modal-box">
-            <h3 style="margin-bottom: 20px;">Detail / Edit Transaksi</h3>
+            <div class="modal-header">
+                <h3>Detail / Edit Transaksi</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupFormRiwayat()" aria-label="Tutup">×</button>
+            </div>
             <div class="form-group">
-                <label>Nama Pelanggan</label>
+                <label for="modal-riwayat-pelanggan">Nama Pelanggan</label>
                 <input type="text" id="modal-riwayat-pelanggan" class="form-input">
             </div>
             <div class="form-group">
-                <label>Metode Pembayaran</label>
+                <label for="modal-riwayat-metode">Metode Pembayaran</label>
                 <select id="modal-riwayat-metode" class="form-input">
                     <option value="Cash">Cash (Tunai)</option>
                     <option value="Debit">Kartu Debit</option>
@@ -390,15 +2266,24 @@
                 </select>
             </div>
             <div class="form-group">
-                <label>Rincian Barang Dibeli</label>
+                <label for="modal-riwayat-barang">Rincian Barang Dibeli</label>
                 <textarea id="modal-riwayat-barang" class="form-input" rows="4"></textarea>
-                <p style="font-size: 11px; color: #6b7280; margin-top: -10px; margin-bottom: 10px;">Anda bisa mengedit teks rincian di atas secara manual jika diperlukan.</p>
+                <p style="font-size: 11.5px; color: var(--slate-500); margin-top: -8px;">Anda bisa mengedit teks rincian di atas secara manual jika diperlukan.</p>
             </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 25px;">
-                <button class="btn-primary" style="background: #10b981;" onclick="printNota()">🖨️ Cetak Struk</button>
-                <div style="display: flex; gap: 10px;">
-                    <button class="btn-dark" onclick="tutupFormRiwayat()">Batal</button>
-                    <button class="btn-primary" onclick="simpanRiwayat()">Simpan Edit</button>
+            <div class="modal-footer between" style="flex-wrap: wrap; gap: 8px;">
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn-primary" onclick="printNota()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                        Cetak
+                    </button>
+                    <button type="button" class="btn-wa" onclick="kirimWhatsAppRiwayat()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                        WA
+                    </button>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn-secondary" onclick="tutupFormRiwayat()">Batal</button>
+                    <button type="button" class="btn-success" onclick="simpanRiwayat()">Simpan</button>
                 </div>
             </div>
         </div>
@@ -407,93 +2292,259 @@
     <!-- MODAL TAMBAH/EDIT PELANGGAN -->
     <div id="modal-pelanggan" class="modal-overlay">
         <div class="modal-box">
-            <h3 id="modal-pelanggan-title" style="margin-bottom: 20px;">Tambah Pelanggan Baru</h3>
+            <div class="modal-header">
+                <h3 id="modal-pelanggan-title">Tambah Pelanggan Baru</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupFormPelanggan()" aria-label="Tutup">×</button>
+            </div>
             <div class="form-group">
-                <label>Nama Pelanggan</label>
+                <label for="pel-nama">Nama Pelanggan</label>
                 <input type="text" id="pel-nama" class="form-input" placeholder="Cth: Budi Sutrisno">
             </div>
             <div class="form-group">
-                <label>No. Telpon / WA</label>
+                <label for="pel-telp">No. Telepon / WA</label>
                 <input type="text" id="pel-telp" class="form-input" placeholder="Cth: 08123456789">
             </div>
-            <div class="form-group">
-                <label>Jenis Motor</label>
-                <input type="text" id="pel-motor" class="form-input" placeholder="Cth: Honda Vario 150">
+            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px;">
+                <div class="form-group">
+                    <label for="pel-motor">Jenis Motor</label>
+                    <input type="text" id="pel-motor" class="form-input" placeholder="Cth: Honda Vario 150">
+                </div>
+                <div class="form-group">
+                    <label for="pel-plat">Plat Nomor</label>
+                    <input type="text" id="pel-plat" class="form-input" placeholder="Cth: B 1234 ABC">
+                </div>
             </div>
             <div class="form-group">
-                <label>Plat Nomor</label>
-                <input type="text" id="pel-plat" class="form-input" placeholder="Cth: B 1234 ABC">
-            </div>
-            <div class="form-group">
-                <label>Alamat</label>
+                <label for="pel-alamat">Alamat</label>
                 <textarea id="pel-alamat" class="form-input" placeholder="Alamat lengkap..." rows="2"></textarea>
             </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 25px;">
-                <button class="btn-dark" onclick="tutupFormPelanggan()">Batal</button>
-                <button id="btn-simpan-pel" class="btn-primary" onclick="tambahPelanggan()">Simpan Pelanggan</button>
+            <div class="form-group">
+                <label for="pel-poin">Poin Loyalitas Saat Ini</label>
+                <input type="number" id="pel-poin" class="form-input" min="0" value="0" placeholder="0">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="tutupFormPelanggan()">Batal</button>
+                <button type="button" id="btn-simpan-pel" class="btn-primary" onclick="tambahPelanggan()">Simpan Pelanggan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TAMBAH/EDIT MASTER JASA -->
+    <div id="modal-jasa" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="modal-jasa-title">Tambah Jasa Baru</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupFormJasa()" aria-label="Tutup">×</button>
+            </div>
+            <div class="form-group">
+                <label for="modal-jasa-nama">Nama Jasa / Layanan</label>
+                <input type="text" id="modal-jasa-nama" class="form-input" placeholder="Cth: Tune Up Injeksi">
+            </div>
+            <div class="form-group">
+                <label for="modal-jasa-kategori">Kategori</label>
+                <select id="modal-jasa-kategori" class="form-input">
+                    <option value="Servis">Servis</option>
+                    <option value="Ganti Part">Ganti Part</option>
+                    <option value="Kelistrikan">Kelistrikan</option>
+                    <option value="Lainnya">Lainnya</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="modal-jasa-harga">Tarif Jasa (Rp)</label>
+                <input type="number" id="modal-jasa-harga" class="form-input" min="0" placeholder="25000">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="tutupFormJasa()">Batal</button>
+                <button type="button" id="btn-simpan-jasa" class="btn-primary" onclick="simpanJasaMaster()">Simpan Jasa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TUKAR POIN PELANGGAN -->
+    <div id="modal-tukar-poin" class="modal-overlay">
+        <div class="modal-box" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3>Tukar Poin Pelanggan</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupModalTukarPoin()" aria-label="Tutup">×</button>
+            </div>
+            <div class="receipt-summary-box" style="margin-bottom: 16px;">
+                <div class="receipt-summary-row">
+                    <span>Pelanggan</span>
+                    <strong id="tukar-poin-nama">—</strong>
+                </div>
+                <div class="receipt-summary-row" style="margin-bottom: 0;">
+                    <span>Saldo Poin</span>
+                    <strong id="tukar-poin-saldo" style="color: #b45309;">0 poin</strong>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="input-jumlah-tukar">Jumlah Poin Ditukar</label>
+                <input type="number" id="input-jumlah-tukar" class="form-input" min="1" placeholder="0" oninput="updateEstimasiTukarPoin()">
+                <small id="tukar-poin-estimasi" style="font-size: 12px; color: var(--slate-500); display: block; margin-top: -8px;">Estimasi nilai diskon: Rp 0</small>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="tutupModalTukarPoin()">Batal</button>
+                <button type="button" class="btn-success" onclick="eksekusiTukarPoin()">Konfirmasi Tukar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL RESET SEMUA DATA (FACTORY RESET + VERIFIKASI OTP EMAIL) -->
+    <div id="modal-factory-reset" class="modal-overlay">
+        <div class="modal-box" style="max-width: 450px;">
+            <div class="modal-header">
+                <h3 style="color: var(--danger);">Peringatan: Reset Semua Data</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupModalFactoryReset()" aria-label="Tutup">×</button>
+            </div>
+
+            <!-- Step 1: Peringatan + Kirim OTP -->
+            <div id="factory-reset-step-1">
+                <div class="modal-danger-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
+                </div>
+                <p style="font-size: 13px; color: var(--slate-700); line-height: 1.55; margin-bottom: 12px; text-align: center;">
+                    Tindakan ini akan <strong>menghapus permanen</strong> semua data operasional (stok, riwayat, pelanggan, shift, rekening) dan mengembalikan pengaturan ke setelan awal.
+                </p>
+                <div class="receipt-summary-box" style="margin-bottom: 14px; font-size: 12.5px;">
+                    <div class="receipt-summary-row" style="margin-bottom: 3px;">
+                        <span>Email Verifikasi Admin</span>
+                        <strong id="fr-admin-email-label">Belum diisi</strong>
+                    </div>
+                    <div style="font-size: 11.5px; color: var(--slate-500); margin-top: 4px;">
+                        Kode OTP 6 digit akan dikirim ke email terdaftar untuk mengonfirmasi reset. Akun <strong>Admin Utama</strong> tidak ikut terhapus.
+                    </div>
+                </div>
+                <div id="fr-no-email-warn" class="auth-alert error" style="margin-bottom: 12px;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                    <span>Email Admin belum diisi! Isi dulu di <strong>Pengaturan → Profil Akun</strong>.</span>
+                </div>
+                <label class="auth-check" style="margin: 8px 0 14px;">
+                    <input type="checkbox" id="fr-confirm-check">
+                    <span>Saya paham tindakan ini tidak dapat dibatalkan dan sudah mengunduh backup bila diperlukan.</span>
+                </label>
+                <div class="modal-footer between" style="margin-top: 0; padding-top: 12px;">
+                    <button type="button" class="btn-secondary" onclick="tutupModalFactoryReset()">Batal</button>
+                    <button type="button" class="btn-danger" id="btn-fr-send-otp" onclick="kirimOtpFactoryReset()">Kirim Kode OTP</button>
+                </div>
+            </div>
+
+            <!-- Step 2: Masukkan OTP + Konfirmasi RESET -->
+            <div id="factory-reset-step-2" style="display: none;">
+                <div class="otp-demo-box show">
+                    <div style="font-weight: 700; color: var(--ink);">Kode OTP Reset (Simulasi Lokal)</div>
+                    <div class="otp-demo-code" id="fr-otp-demo-code">000000</div>
+                    <small style="color: var(--slate-500);">Tujuan: <span id="fr-otp-target-email">-</span> · Berlaku 5 menit.</small>
+                </div>
+                <div class="form-group">
+                    <label for="fr-otp-input">Masukkan Kode OTP (6 Digit)</label>
+                    <input type="text" id="fr-otp-input" class="form-input otp-input" maxlength="6" placeholder="••••••">
+                </div>
+                <div class="form-group">
+                    <label for="fr-word-confirm">Ketik <strong>RESET</strong> untuk mengonfirmasi</label>
+                    <input type="text" id="fr-word-confirm" class="form-input mono" placeholder="RESET">
+                </div>
+                <div id="fr-otp-alert" class="auth-alert error" style="margin-bottom: 12px;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+                    <span id="fr-otp-alert-text">Kode OTP salah.</span>
+                </div>
+                <div class="modal-footer between" style="margin-top: 0; padding-top: 12px;">
+                    <button type="button" class="btn-secondary" onclick="bukaModalFactoryReset()">← Kembali</button>
+                    <button type="button" class="btn-danger" onclick="eksekusiFactoryReset()">Ya, Reset Sekarang</button>
+                </div>
             </div>
         </div>
     </div>
 
     <!-- MODAL KONFIRMASI HAPUS -->
     <div id="modal-konfirmasi" class="modal-overlay">
-        <div class="modal-box" style="text-align: center; max-width: 350px;">
-            <div style="font-size: 40px; margin-bottom: 10px;">⚠️</div>
-            <h3 style="margin-bottom: 10px; color: #dc2626;">Konfirmasi Hapus</h3>
-            <p id="teks-konfirmasi" style="margin-bottom: 25px; color: #4b5563; font-size: 14px;">Apakah Anda yakin ingin menghapus data ini?</p>
+        <div class="modal-box" style="text-align: center; max-width: 380px;">
+            <div class="modal-danger-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/></svg>
+            </div>
+            <h3 style="margin-bottom: 8px; font-size: 18px; font-weight: 800; color: var(--slate-900);">Konfirmasi Hapus</h3>
+            <p id="teks-konfirmasi" style="margin-bottom: 22px; color: var(--slate-500); font-size: 14px;">Apakah Anda yakin ingin menghapus data ini?</p>
             <div style="display: flex; justify-content: center; gap: 10px;">
-                <button class="btn-dark" onclick="tutupKonfirmasi()">Batal</button>
-                <button id="btn-eksekusi-hapus" class="btn-primary" style="background: #dc2626;">Ya, Hapus</button>
+                <button type="button" class="btn-secondary" style="flex: 1;" onclick="tutupKonfirmasi()">Batal</button>
+                <button type="button" id="btn-eksekusi-hapus" class="btn-danger" style="flex: 1;">Ya, Hapus</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL TAMBAH PENGGUNA -->
+    <!-- MODAL TAMBAH/EDIT PENGGUNA -->
     <div id="modal-pengguna" class="modal-overlay">
         <div class="modal-box">
-            <h3 style="margin-bottom: 20px;">Tambah Pengguna Baru</h3>
+            <div class="modal-header">
+                <h3>Tambah Pengguna Baru</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupFormPengguna()" aria-label="Tutup">×</button>
+            </div>
             <div class="form-group">
-                <label>Nama Pengguna</label>
+                <label for="modal-user-nama">Nama Pengguna</label>
                 <input type="text" id="modal-user-nama" class="form-input" placeholder="Cth: Kasir 2">
             </div>
             <div class="form-group">
-                <label>Username</label>
+                <label for="modal-user-username">Username</label>
                 <input type="text" id="modal-user-username" class="form-input" placeholder="Cth: kasir2">
             </div>
             <div class="form-group">
-                <label>Password</label>
-                <div style="position: relative;">
-                    <input type="password" id="modal-user-password" class="form-input" placeholder="••••••••" style="padding-right: 40px; margin-bottom: 0;">
-                    <span id="toggle-password-icon" onclick="togglePasswordVisibility()" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); cursor: pointer; font-size: 16px; user-select: none;">👁️‍🗨️</span>
-                </div>
+                <label for="modal-user-email">Email Pemulihan</label>
+                <input type="email" id="modal-user-email" class="form-input" placeholder="Cth: kasir2@gmail.com">
             </div>
             <div class="form-group">
-                <label>Role / Hak Akses</label>
+                <label for="modal-user-password">Password</label>
+                <div class="auth-input-wrap">
+                    <input type="password" id="modal-user-password" class="form-input has-toggle" placeholder="••••••••" style="padding-left: 13px; margin-bottom: 0;">
+                    <button type="button" class="auth-eye-btn" id="toggle-password-icon" onclick="togglePasswordVisibility()" aria-label="Tampilkan password">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="form-group" style="margin-top: 14px;">
+                <label for="modal-user-role">Role / Hak Akses</label>
                 <select id="modal-user-role" class="form-input">
+                    <option value="user">User (Menunggu ACC Admin)</option>
+                    <option value="pelanggan">Pelanggan (Katalog Saja)</option>
                     <option value="kasir">Kasir</option>
                     <option value="admin">Admin</option>
                 </select>
             </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 25px;">
-                <button class="btn-dark" onclick="tutupFormPengguna()">Batal</button>
-                <button class="btn-primary" onclick="tambahPenggunaBaru()">Simpan Akun</button>
+            <div class="form-group">
+                <label for="modal-user-status">Status Akun</label>
+                <select id="modal-user-status" class="form-input">
+                    <option value="approved">Aktif (Sudah di-ACC)</option>
+                    <option value="pending">Menunggu ACC Admin</option>
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="tutupFormPengguna()">Batal</button>
+                <button type="button" class="btn-primary" onclick="tambahPenggunaBaru()">Simpan Akun</button>
             </div>
         </div>
     </div>
 
-
     <!-- Firebase SDK & Konfigurasi -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-    <script src="js/firebase-config.js"></script>
-    <!-- Panggil script secara modular -->
-    <script src="js/auth.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/fitur/penjualan.js"></script>
-    <script src="js/fitur/riwayat.js"></script>
+    <script src="js/firebase-config.js?v=17"></script>
+
+    <!-- Core Scripts -->
+    <script src="js/ui.js?v=17"></script>
+    <script src="js/auth.js?v=17"></script>
+    <script src="js/firebase-auth-adapter.js?v=17"></script>
+
+    <!-- Library Chart.js & QRCode -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+    <!-- Feature Modules -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script src="js/fitur/stock.js"></script>
-    <script src="js/fitur/pelanggan.js"></script>
-    <script src="js/fitur/pengaturan.js"></script>
+    <script src="js/fitur/dashboard.js?v=17"></script>
+    <script src="js/fitur/payment.js?v=17"></script>
+    <script src="js/fitur/shift.js?v=17"></script>
+    <script src="js/fitur/penjualan.js?v=17"></script>
+    <script src="js/fitur/riwayat.js?v=17"></script>
+    <script src="js/fitur/stock.js?v=17"></script>
+    <script src="js/fitur/pelanggan.js?v=17"></script>
+    <script src="js/fitur/pengaturan.js?v=17"></script>
 </body>
 </html>

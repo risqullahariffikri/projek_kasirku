@@ -1,29 +1,67 @@
 // js/fitur/pelanggan.js
 
-let dataPelanggan = JSON.parse(localStorage.getItem('pos_pelanggan')) || [
-    { id: 1, nama: "Andi Saputra", telp: "081299887766", motor: "Yamaha NMAX", plat: "B 6789 XYZ", alamat: "Jl. Margonda Raya, Depok" }
-];
+let dataPelanggan = JSON.parse(localStorage.getItem('pos_pelanggan')) || [];
 
 let idPelangganDiedit = null;
+let idPelangganTukarPoin = null;
 
 function simpanPelangganKeMemori() {
     localStorage.setItem('pos_pelanggan', JSON.stringify(dataPelanggan));
 }
 
-// ==========================================
-// FUNGSI MODAL POP-UP PELANGGAN
-// ==========================================
+// Cocokkan teks di kolom Nama Pelanggan kasir ("Nama (Plat)" atau "Nama")
+function cariPelangganDariNama(teks = '') {
+    const clean = String(teks || '').trim().toLowerCase();
+    if (!clean || clean === 'umum') return null;
+
+    return dataPelanggan.find(p => {
+        const formatLengkap = p.plat ? `${p.nama} (${p.plat})`.toLowerCase() : String(p.nama || '').toLowerCase();
+        return formatLengkap === clean || String(p.nama || '').toLowerCase() === clean;
+    }) || null;
+}
+
+function tambahPoinPelanggan(id, delta) {
+    const idx = dataPelanggan.findIndex(p => String(p.id) === String(id));
+    if (idx === -1) return 0;
+
+    const poinLama = Number(dataPelanggan[idx].poin) || 0;
+    const poinBaru = Math.max(0, poinLama + Number(delta || 0));
+    dataPelanggan[idx].poin = poinBaru;
+
+    simpanPelangganKeMemori();
+    if (typeof simpanDokumenFirestore === 'function') {
+        simpanDokumenFirestore('pos_pelanggan', dataPelanggan[idx]);
+    }
+    renderPelanggan(document.getElementById('search-pelanggan')?.value || '');
+    return poinBaru;
+}
+
+function updateKPIPelanggan() {
+    const elCount = document.getElementById('kpi-pelanggan-count');
+    const elPlat = document.getElementById('kpi-pelanggan-plat');
+    const elPoin = document.getElementById('kpi-pelanggan-poin');
+
+    if (elCount) elCount.textContent = dataPelanggan.length.toLocaleString('id-ID');
+    if (elPlat) elPlat.textContent = dataPelanggan.filter(p => (p.plat || '').trim() !== '').length.toLocaleString('id-ID');
+    if (elPoin) {
+        const totalPoin = dataPelanggan.reduce((sum, p) => sum + (Number(p.poin) || 0), 0);
+        elPoin.textContent = totalPoin.toLocaleString('id-ID');
+    }
+}
+
 function bukaFormPelanggan() {
     idPelangganDiedit = null;
     document.getElementById('modal-pelanggan-title').innerText = "Tambah Pelanggan Baru";
     document.getElementById('btn-simpan-pel').innerText = "Simpan Pelanggan";
-    document.getElementById('btn-simpan-pel').style.background = "#2563eb";
+    document.getElementById('btn-simpan-pel').className = "btn-primary";
 
     document.getElementById('pel-nama').value = '';
     document.getElementById('pel-telp').value = '';
     document.getElementById('pel-motor').value = '';
     document.getElementById('pel-plat').value = '';
     document.getElementById('pel-alamat').value = '';
+    const elPoin = document.getElementById('pel-poin');
+    if (elPoin) elPoin.value = 0;
 
     document.getElementById('modal-pelanggan').classList.add('show');
 }
@@ -33,76 +71,97 @@ function tutupFormPelanggan() {
     idPelangganDiedit = null;
 }
 
-// ==========================================
-// FUNGSI TABEL & CRUD
-// ==========================================
 function renderPelanggan(keyword = '') {
     const tbody = document.getElementById('pelanggan-list');
+    updateKPIPelanggan();
     if (!tbody) return;
     tbody.innerHTML = '';
 
     const hasilCari = dataPelanggan.filter(p =>
-        p.nama.toLowerCase().includes(keyword.toLowerCase()) ||
-        p.plat.toLowerCase().includes(keyword.toLowerCase())
+        (p.nama || '').toLowerCase().includes(keyword.toLowerCase()) ||
+        (p.plat || '').toLowerCase().includes(keyword.toLowerCase())
     );
 
     if (hasilCari.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:20px;">Data pelanggan tidak ditemukan.</td></tr>`;
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="5">
+                    <div class="empty-state" style="padding: 30px 12px;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                        <strong>Data pelanggan tidak ditemukan</strong>
+                        <span>Tambahkan pelanggan baru agar tercatat lengkap dengan plat kendaraan &amp; poin.</span>
+                    </div>
+                </td>
+            </tr>`;
     } else {
         hasilCari.forEach((p) => {
+            const poinNum = Number(p.poin) || 0;
+            const tukarBtn = poinNum > 0
+                ? `<button type="button" class="action-btn approve" onclick="bukaModalTukarPoin(${p.id})">Tukar</button>`
+                : '';
+
             tbody.innerHTML += `
                 <tr>
                     <td>
-                        <strong>${p.nama}</strong><br>
-                        <span style="font-size: 12px; color: #6b7280;">📞 ${p.telp}</span>
+                        <strong style="color: var(--slate-900);">${p.nama}</strong><br>
+                        <span style="font-size: 12px; color: var(--slate-500);">${p.telp || '-'}</span>
                     </td>
                     <td>
-                        <strong>${p.motor}</strong><br>
-                        <span style="background: #000; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; letter-spacing: 1px;">${p.plat}</span>
+                        <strong style="color: var(--slate-800);">${p.motor || '-'}</strong><br>
+                        <span class="plate-badge">${p.plat || '-'}</span>
                     </td>
-                    <td style="font-size: 13px;">${p.alamat}</td>
                     <td>
-                        <span onclick="editPelanggan(${p.id})" style="color: #2563eb; cursor: pointer; font-weight: bold; font-size: 13px; margin-right: 12px;">Edit</span>
-                        <span onclick="hapusPelanggan(${p.id})" style="color: #dc2626; cursor: pointer; font-weight: bold; font-size: 13px;">Hapus</span>
+                        <span class="poin-badge">
+                            <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            ${poinNum.toLocaleString('id-ID')} poin
+                        </span>
+                    </td>
+                    <td style="font-size: 13px; color: var(--slate-600);">${p.alamat || '-'}</td>
+                    <td>
+                        <div class="action-links">
+                            <button type="button" class="action-btn edit" onclick="bukaModalRiwayatServis(${p.id})" title="Lihat riwayat servis">Riwayat</button>
+                            ${tukarBtn}
+                            <button type="button" class="action-btn edit" onclick="editPelanggan(${p.id})">Edit</button>
+                            <button type="button" class="action-btn delete" onclick="hapusPelanggan(${p.id})">Hapus</button>
+                        </div>
                     </td>
                 </tr>
             `;
         });
     }
 
-    if (typeof setupAutocompletePelanggan === 'function') setupAutocompletePelanggan();
+    setupAutocompletePelanggan();
 }
 
 function tambahPelanggan() {
-    const nama = document.getElementById('pel-nama').value;
-    const telp = document.getElementById('pel-telp').value;
-    const motor = document.getElementById('pel-motor').value;
-    const plat = document.getElementById('pel-plat').value;
-    const alamat = document.getElementById('pel-alamat').value;
+    const nama = document.getElementById('pel-nama').value.trim();
+    const telp = document.getElementById('pel-telp').value.trim();
+    const motor = document.getElementById('pel-motor').value.trim();
+    const plat = document.getElementById('pel-plat').value.trim().toUpperCase();
+    const alamat = document.getElementById('pel-alamat').value.trim();
+    const poin = Math.max(0, parseInt(document.getElementById('pel-poin')?.value || '0', 10) || 0);
 
     if (!nama || !motor || !plat) {
-        alert('Nama, Jenis Motor, dan Plat Nomor wajib diisi!');
+        if (typeof showToast === 'function') showToast('Nama, Jenis Motor, dan Plat Nomor wajib diisi!', 'warning');
         return;
     }
 
     if (idPelangganDiedit) {
         const index = dataPelanggan.findIndex(p => p.id === idPelangganDiedit);
         if (index !== -1) {
-            dataPelanggan[index] = { id: idPelangganDiedit, nama, telp, motor, plat, alamat };
-            // --> BAGIAN D (1a): Update pelanggan ke Firestore
+            dataPelanggan[index] = { id: idPelangganDiedit, nama, telp, motor, plat, alamat, poin };
             if (typeof simpanDokumenFirestore === 'function') {
                 simpanDokumenFirestore('pos_pelanggan', dataPelanggan[index]);
             }
         }
-        alert('Data pelanggan berhasil diperbarui!');
+        if (typeof showToast === 'function') showToast('Data pelanggan berhasil diperbarui.', 'success');
     } else {
-        const pelBaru = { id: Date.now(), nama, telp, motor, plat, alamat };
+        const pelBaru = { id: Date.now(), nama, telp, motor, plat, alamat, poin };
         dataPelanggan.push(pelBaru);
-        // --> BAGIAN D (1b): Simpan pelanggan baru ke Firestore
         if (typeof simpanDokumenFirestore === 'function') {
             simpanDokumenFirestore('pos_pelanggan', pelBaru);
         }
-        alert('Data pelanggan bengkel berhasil ditambahkan!');
+        if (typeof showToast === 'function') showToast('Pelanggan baru berhasil ditambahkan.', 'success');
     }
 
     simpanPelangganKeMemori();
@@ -119,26 +178,178 @@ function editPelanggan(id) {
     document.getElementById('pel-motor').value = p.motor;
     document.getElementById('pel-plat').value = p.plat;
     document.getElementById('pel-alamat').value = p.alamat;
+    const elPoin = document.getElementById('pel-poin');
+    if (elPoin) elPoin.value = Number(p.poin) || 0;
 
     idPelangganDiedit = id;
 
     document.getElementById('modal-pelanggan-title').innerText = "Edit Data Pelanggan";
     document.getElementById('btn-simpan-pel').innerText = "Update Pelanggan";
-    document.getElementById('btn-simpan-pel').style.background = "#16a34a";
+    document.getElementById('btn-simpan-pel').className = "btn-success";
 
     document.getElementById('modal-pelanggan').classList.add('show');
+}
+
+// ==========================================
+// MODAL TUKAR POIN PELANGGAN
+// ==========================================
+function bukaModalTukarPoin(id) {
+    const p = dataPelanggan.find(x => String(x.id) === String(id));
+    if (!p) return;
+    idPelangganTukarPoin = p.id;
+    document.getElementById('tukar-poin-nama').innerText = p.nama;
+    document.getElementById('tukar-poin-saldo').innerText = `${Number(p.poin) || 0} poin`;
+    const input = document.getElementById('input-jumlah-tukar');
+    if (input) {
+        input.value = '';
+        input.max = Number(p.poin) || 0;
+    }
+    updateEstimasiTukarPoin();
+    document.getElementById('modal-tukar-poin').classList.add('show');
+}
+
+function tutupModalTukarPoin() {
+    document.getElementById('modal-tukar-poin').classList.remove('show');
+    idPelangganTukarPoin = null;
+}
+
+function updateEstimasiTukarPoin() {
+    const el = document.getElementById('tukar-poin-estimasi');
+    if (!el) return;
+    const jml = Math.max(0, parseInt(document.getElementById('input-jumlah-tukar')?.value || '0', 10) || 0);
+    const cfg = (typeof dataPoin !== 'undefined' && dataPoin)
+        ? dataPoin
+        : (JSON.parse(localStorage.getItem('pos_poin')) || { nilaiTukar: 500 });
+    const nilaiRp = jml * (Number(cfg.nilaiTukar) || 0);
+    el.textContent = `Estimasi nilai diskon: Rp ${nilaiRp.toLocaleString('id-ID')}`;
+}
+
+function eksekusiTukarPoin() {
+    if (!idPelangganTukarPoin) return;
+    const p = dataPelanggan.find(x => String(x.id) === String(idPelangganTukarPoin));
+    if (!p) return;
+
+    const jml = parseInt(document.getElementById('input-jumlah-tukar')?.value || '0', 10);
+    const saldo = Number(p.poin) || 0;
+
+    if (isNaN(jml) || jml <= 0) {
+        return showToast?.('Masukkan jumlah poin yang valid!', 'warning');
+    }
+    if (jml > saldo) {
+        return showToast?.(`Saldo poin tidak cukup (tersedia ${saldo} poin).`, 'warning');
+    }
+
+    const cfg = (typeof dataPoin !== 'undefined' && dataPoin)
+        ? dataPoin
+        : (JSON.parse(localStorage.getItem('pos_poin')) || { nilaiTukar: 500 });
+    const diskonRp = jml * (Number(cfg.nilaiTukar) || 0);
+
+    const sisa = tambahPoinPelanggan(p.id, -jml);
+    tutupModalTukarPoin();
+    showToast?.(`${jml} poin ${p.nama} ditukar (diskon Rp ${diskonRp.toLocaleString('id-ID')}). Sisa: ${sisa} poin.`, 'success', 4500);
+}
+
+// ==========================================
+// MODAL RIWAYAT SERVIS PER KENDARAAN & PENGINGAT WA
+// ==========================================
+let pelangganServisAktif = null;
+
+function bukaModalRiwayatServis(id) {
+    const p = dataPelanggan.find(x => String(x.id) === String(id));
+    if (!p) return;
+    pelangganServisAktif = p;
+
+    document.getElementById('srv-hist-nama').textContent = p.nama;
+    document.getElementById('srv-hist-motor').textContent = `${p.motor || '-'} · ${p.plat || '-'}`;
+
+    const listAll = (typeof dataRiwayat !== 'undefined' && Array.isArray(dataRiwayat))
+        ? dataRiwayat
+        : (JSON.parse(localStorage.getItem('pos_riwayat') || '[]'));
+
+    const riwayatPel = listAll.filter(trx => {
+        if (trx.pelangganId && String(trx.pelangganId) === String(p.id)) return true;
+        const namaTrx = String(trx.pelanggan || '').toLowerCase();
+        const namaP = String(p.nama || '').toLowerCase();
+        const platP = String(p.plat || '').toLowerCase();
+        return (platP && namaTrx.includes(platP)) || (namaP && namaTrx === namaP);
+    }).reverse();
+
+    const totalSpend = riwayatPel.reduce((sum, t) => sum + (Number(t.total) || 0), 0);
+    document.getElementById('srv-hist-count').textContent = `${riwayatPel.length}×`;
+    document.getElementById('srv-hist-total').textContent = 'Rp ' + totalSpend.toLocaleString('id-ID');
+
+    const wrap = document.getElementById('srv-hist-list');
+    if (wrap) {
+        if (riwayatPel.length === 0) {
+            wrap.innerHTML = `<div class="empty-state" style="padding:26px 12px;"><strong>Belum ada riwayat servis</strong><span>Transaksi atas nama ${p.nama} akan tampil otomatis di sini.</span></div>`;
+        } else {
+            wrap.innerHTML = riwayatPel.map(trx => {
+                const itemsText = trx.detailCustom
+                    ? trx.detailCustom.replace(/\n/g, '<br>')
+                    : (trx.items || []).map(i => `• ${i.nama} (x${i.qty})`).join('<br>');
+                const statusBadge = trx.statusBayar === 'belum_lunas'
+                    ? `<span class="badge-pill amber" style="font-size:10.5px;">DP · Sisa Rp ${Number(trx.sisaPiutang || 0).toLocaleString('id-ID')}</span>`
+                    : `<span class="badge-pill emerald" style="font-size:10.5px;">Lunas</span>`;
+                return `
+                    <div class="service-history-card">
+                        <div class="service-history-head">
+                            <span class="mono" style="font-size:11.5px; color:var(--slate-500); font-weight:600;">${trx.tanggal}</span>
+                            ${statusBadge}
+                        </div>
+                        <div class="service-history-items">${itemsText}</div>
+                        <div class="service-history-foot">
+                            <span>${trx.mekanik ? `Mekanik: <strong>${trx.mekanik}</strong>` : `Kasir: ${trx.kasir || 'Admin'}`}</span>
+                            <strong style="color:var(--primary);">Rp ${Number(trx.total).toLocaleString('id-ID')}</strong>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+    }
+
+    document.getElementById('modal-riwayat-servis')?.classList.add('show');
+}
+
+function tutupModalRiwayatServis() {
+    document.getElementById('modal-riwayat-servis')?.classList.remove('show');
+    pelangganServisAktif = null;
+}
+
+function kirimPengingatServisWA() {
+    const p = pelangganServisAktif;
+    if (!p) return;
+    const toko = (typeof ambilInfoToko === 'function') ? ambilInfoToko() : { nama: 'BENGKEL MOTOR TRISNO', alamat: '', telp: '' };
+    const listAll = (typeof dataRiwayat !== 'undefined' && Array.isArray(dataRiwayat)) ? dataRiwayat : [];
+    const last = [...listAll].reverse().find(trx =>
+        (trx.pelangganId && String(trx.pelangganId) === String(p.id)) ||
+        (p.plat && String(trx.pelanggan || '').toLowerCase().includes(String(p.plat).toLowerCase()))
+    );
+
+    const lastDate = last ? String(last.tanggal || '').split(' ')[0] : null;
+    let pesan = `Halo Kak *${p.nama}*,\n\n`;
+    pesan += `Kami dari *${toko.nama}* ingin mengingatkan jadwal pengecekan/servis berkala untuk kendaraan:\n`;
+    pesan += `• Motor: ${p.motor || '-'}\n• Plat: ${p.plat || '-'}\n`;
+    if (lastDate) pesan += `• Servis terakhir: ${lastDate}\n`;
+    if (Number(p.poin) > 0) pesan += `• Poin loyalitas aktif Anda: *${p.poin} poin*\n`;
+    pesan += `\nSilakan mampir kapan saja agar motor tetap nyaman & prima. Terima kasih!\n${toko.alamat || ''}`;
+
+    const waDigits = (typeof formatNomorWA === 'function') ? formatNomorWA(p.telp || '') : String(p.telp || '').replace(/[^0-9]/g, '');
+    const url = waDigits
+        ? `https://wa.me/${waDigits}?text=${encodeURIComponent(pesan)}`
+        : `https://wa.me/?text=${encodeURIComponent(pesan)}`;
+    window.open(url, '_blank');
 }
 
 function hapusPelanggan(id) {
     tampilkanKonfirmasi('Yakin ingin menghapus data pelanggan ini?', function() {
         dataPelanggan = dataPelanggan.filter(p => p.id !== id);
         simpanPelangganKeMemori();
-        // --> BAGIAN D (2): Hapus pelanggan dari Firestore
         if (typeof hapusDokumenFirestore === 'function') {
             hapusDokumenFirestore('pos_pelanggan', id);
         }
         if (idPelangganDiedit === id) tutupFormPelanggan();
         renderPelanggan();
+        if (typeof showToast === 'function') showToast('Data pelanggan dihapus.', 'info');
     });
 }
 
@@ -146,9 +357,6 @@ document.getElementById('search-pelanggan')?.addEventListener('input', function(
     renderPelanggan(e.target.value);
 });
 
-// ==========================================
-// FITUR AUTOCOMPLETE KUSTOM (KOTAK GELAP PENJUALAN)
-// ==========================================
 let autocompletePelangganTerpasang = false;
 
 function setupAutocompletePelanggan() {
@@ -160,11 +368,11 @@ function setupAutocompletePelanggan() {
 
     function renderList(keyword = '') {
         dropdownEl.innerHTML = '';
-        let hasilCari = [{ nama: 'Umum', plat: '' }];
+        let hasilCari = [{ nama: 'Umum', plat: '', poin: 0 }];
 
         const filterPelanggan = dataPelanggan.filter(p =>
-            p.nama.toLowerCase().includes(keyword.toLowerCase()) ||
-            p.plat.toLowerCase().includes(keyword.toLowerCase())
+            (p.nama || '').toLowerCase().includes(keyword.toLowerCase()) ||
+            (p.plat || '').toLowerCase().includes(keyword.toLowerCase())
         );
 
         hasilCari = hasilCari.concat(filterPelanggan);
@@ -172,11 +380,15 @@ function setupAutocompletePelanggan() {
         hasilCari.forEach(p => {
             const div = document.createElement('div');
             div.className = 'custom-dropdown-item';
-            div.innerText = p.plat ? `${p.nama} (${p.plat})` : p.nama;
+            const labelPoin = (p.poin && Number(p.poin) > 0) ? ` · ${p.poin} poin` : '';
+            div.innerText = p.plat ? `${p.nama} (${p.plat})${labelPoin}` : p.nama;
+            const valueText = p.plat ? `${p.nama} (${p.plat})` : p.nama;
 
             div.onclick = function() {
-                inputEl.value = div.innerText;
+                inputEl.value = valueText;
                 dropdownEl.style.display = 'none';
+                if (typeof renderKeranjang === 'function') renderKeranjang();
+                else if (typeof updateEstimasiPoinKeranjang === 'function') updateEstimasiPoinKeranjang();
             };
             dropdownEl.appendChild(div);
         });
@@ -197,5 +409,5 @@ function setupAutocompletePelanggan() {
 }
 
 window.addEventListener('load', () => {
-    if (typeof renderPelanggan === "function") renderPelanggan();
+    renderPelanggan();
 });
