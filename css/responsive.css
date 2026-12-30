@@ -162,3 +162,50 @@
 
     .modal-box { padding: 18px; }
 }
+
+/* ==========================================
+   PERBAIKAN TAMPILAN HP
+   ========================================== */
+
+/* Ikon cari tidak menimpa teks */
+.content .search-input-wrap input.form-input { padding-left: 36px; }
+
+@media (max-width: 820px) {
+    /* Judul section tidak tertutup navbar saat menu diklik */
+    .lp-section, .lp-footer { scroll-margin-top: 64px; }
+
+    /* Tombol utama selebar layar */
+    .lp-hero-cta, .lp-cta-actions { flex-direction: column; align-items: stretch; width: 100%; }
+
+    /* Kartu fitur lebih ringkas: ikon di samping judul */
+    .lp-feature-card { display: grid; grid-template-columns: 36px 1fr; column-gap: 12px; align-items: center; padding: 18px 16px; }
+    .lp-feature-icon { margin-bottom: 0; }
+    .lp-feature-card h3 { margin-bottom: 0; }
+    .lp-feature-card p { grid-column: 1 / -1; margin-top: 8px; }
+
+    /* Bayangan sidebar hanya saat dibuka */
+    .sidebar { box-shadow: none; }
+    .sidebar.mobile-open { box-shadow: 8px 0 28px rgba(9, 9, 11, 0.14); }
+
+    /* Kartu ringkasan 2 kolom */
+    .kpi-grid, .kpi-grid.cols-2, .kpi-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kpi-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .kpi-card { padding: 11px 12px; min-width: 0; }
+    .kpi-card .kpi-icon { display: none; }
+    .kpi-value { font-size: 17px; overflow-wrap: anywhere; }
+
+    /* Pencarian dan filter disusun ke bawah */
+    .stok-header-action .search-input-wrap { flex: none; }
+    .stok-header-action > div > .search-input-wrap,
+    .stok-header-action > div > .stok-filter-group,
+    .stok-header-action > div > #filter-kategori-stok { flex: 1 1 100%; }
+    .stok-filter-group { display: flex; flex-wrap: nowrap; }
+    .stok-filter-btn { flex: 1; white-space: nowrap; }
+
+    .stok-header-action > div > #filter-status-bayar,
+    .stok-header-action > div > #filter-waktu { flex: 1 1 40%; }
+    .stok-header-action > div > button[onclick="exportRiwayatCSV()"] { flex: 1 1 100%; }
+
+    /* Pesan "data kosong" di tabel tetap terlihat utuh */
+    .table-responsive .empty-state { position: sticky; left: 0; width: calc(100vw - 56px); max-width: 100%; }
+}

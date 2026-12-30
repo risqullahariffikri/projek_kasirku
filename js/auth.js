@@ -44,6 +44,9 @@ function switchAuthTab(tab = 'login') {
 
     // Fokus ke input pertama yang relevan
     setTimeout(() => {
+        // Di HP jangan fokus otomatis: keyboard muncul dan layar terdorong ke atas
+        if (window.matchMedia('(pointer: coarse)').matches) return;
+
         if (isRegister) {
             document.getElementById('reg-nama')?.focus();
         } else {
