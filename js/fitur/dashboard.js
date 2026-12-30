@@ -80,8 +80,8 @@ function renderDashboard() {
     const tabEl = document.getElementById('tab-dashboard');
     if (!tabEl) return;
 
-    // Hanya render jika user adalah admin
-    if (typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'admin') {
+    // Hanya render jika user adalah admin atau developer
+    if (typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'admin' && currentUser.role !== 'developer') {
         return;
     }
 
@@ -205,6 +205,9 @@ function renderDashboard() {
     // Render Transaksi Terbaru (5)
     renderRecentTrxDashboard(trxList);
 
+    // Render Performa Karyawan (Mekanik & Kasir)
+    renderPerformaTimDashboard(trxList);
+
     // Render Charts (Chart.js)
     const sortedEntries = [...dailyMap.entries()].sort((a, b) => a[0].localeCompare(b[0]));
     const labels = sortedEntries.map(e => e[1].label);
@@ -212,6 +215,56 @@ function renderDashboard() {
     const dataJasaSeries = sortedEntries.map(e => e[1].jasa);
 
     renderDashboardCharts(labels, dataBarangSeries, dataJasaSeries, omzetBarang, omzetJasa);
+}
+
+function renderPerformaTimDashboard(trxList) {
+    const elMek = document.getElementById('dash-top-mekanik');
+    const elKasir = document.getElementById('dash-top-kasir');
+    if (!elMek && !elKasir) return;
+
+    const esc = (v) => (typeof escapeHtmlSafe === 'function')
+        ? escapeHtmlSafe(v)
+        : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    let mekanikList = [];
+    let kasirList = [];
+    if (typeof hitungPerformaKaryawan === 'function') {
+        const res = hitungPerformaKaryawan(trxList);
+        mekanikList = res.mekanikList;
+        kasirList = res.kasirList;
+    }
+
+    const renderList = (container, list, isJasaBar, emptyText) => {
+        if (!container) return;
+        const active = list.filter(x => x.jumlahCustomer > 0).slice(0, 5);
+        if (active.length === 0) {
+            container.innerHTML = `<div class="empty-state" style="padding: 20px 10px;"><strong>Belum ada data</strong><span>${emptyText}</span></div>`;
+            return;
+        }
+        const maxCount = active[0].jumlahCustomer || 1;
+        container.innerHTML = active.map((item, idx) => {
+            const pct = Math.max(8, Math.round((item.jumlahCustomer / maxCount) * 100));
+            return `
+                <div class="top-item-row">
+                    <div class="top-item-head">
+                        <div class="top-item-name">
+                            <span class="rank-num ${idx === 0 ? 'top' : ''}">${idx + 1}</span>
+                            <span title="${esc(item.nama)}">${esc(item.nama)}</span>
+                        </div>
+                        <div class="top-item-meta">
+                            <strong>${item.jumlahCustomer} cust</strong> · Rp ${Number(item.totalOmzet || 0).toLocaleString('id-ID')}
+                        </div>
+                    </div>
+                    <div class="top-item-bar">
+                        <div class="${isJasaBar ? 'jasa' : ''}" style="width: ${pct}%;"></div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    };
+
+    renderList(elMek, mekanikList, true, 'Isi nama mekanik saat checkout untuk melacak performa.');
+    renderList(elKasir, kasirList, false, 'Transaksi yang diproses kasir akan tampil di sini.');
 }
 
 function renderTopItemsDashboard(topItemsMap) {

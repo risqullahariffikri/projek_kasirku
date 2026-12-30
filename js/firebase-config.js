@@ -11,9 +11,18 @@ const firebaseConfig = {
 };
 
 // Toggle Mode Autentikasi:
-// - false: Mode Lokal/Demo (login admin/123 & kasir/456 + OTP simulasi di layar)
+// - false: Mode Lokal/Demo (login admin/123 & kasir/456 + OTP simulasi di layar kecuali EmailJS aktif)
 // - true : Mode Produksi Firebase Auth (password ter-hash + reset email asli via Gmail)
 window.FIREBASE_AUTH_ENABLED = false;
+
+// Konfigurasi Default EmailJS untuk pengiriman Kode OTP Email Asli (Opsional — bisa juga diisi langsung di Pengaturan → Struk & Data)
+// Daftar gratis di https://www.emailjs.com/ lalu isi 3 kode di bawah:
+window.EMAILJS_CONFIG = {
+    enabled: false,
+    serviceId: '',
+    templateId: '',
+    publicKey: ''
+};
 
 // Inisialisasi Firebase & Firestore
 firebase.initializeApp(firebaseConfig);
@@ -182,6 +191,7 @@ function jalankanRealtimeFirestore() {
 
         localStorage.setItem('pos_riwayat', JSON.stringify(dataRiwayat));
         if (typeof renderRiwayat === 'function') renderRiwayat();
+        if (typeof renderMekanik === 'function') renderMekanik();
         if (typeof renderDashboard === 'function') renderDashboard();
     }, err => console.error("Error sync riwayat:", err));
 
@@ -196,12 +206,24 @@ function jalankanRealtimeFirestore() {
         if (typeof renderPelanggan === 'function') renderPelanggan(kwPel);
     }, err => console.error("Error sync pelanggan:", err));
 
+    // 3b. Real-time Data Mekanik Bengkel
+    db.collection('pos_mekanik').onSnapshot((snapshot) => {
+        if (typeof dataMekanik !== 'undefined') {
+            dataMekanik = snapshot.docs
+                .map(doc => doc.data())
+                .sort((a, b) => Number(a.id) - Number(b.id));
+            localStorage.setItem('pos_mekanik', JSON.stringify(dataMekanik));
+            if (typeof renderMekanik === 'function') renderMekanik(document.getElementById('search-mekanik')?.value || '');
+            if (typeof renderDashboard === 'function') renderDashboard();
+        }
+    }, err => console.error("Error sync mekanik:", err));
+
     // 4. Real-time Akun Pengguna
     if (!window.FIREBASE_AUTH_ENABLED) {
         db.collection('pos_users').onSnapshot((snapshot) => {
             if (snapshot.empty) {
                 const akunDefault = [
-                    { id: 1, name: 'Admin Utama', username: 'admin', password: '123', role: 'admin', status: 'approved', protected: true },
+                    { id: 1, name: 'Developer Utama', username: 'admin', password: '123', role: 'developer', status: 'approved', protected: true },
                     { id: 2, name: 'Kasir 1', username: 'kasir', password: '456', role: 'kasir', status: 'approved' }
                 ];
                 akunDefault.forEach(akun => simpanDokumenFirestore('pos_users', akun));
@@ -209,7 +231,17 @@ function jalankanRealtimeFirestore() {
             }
 
             dataAkun = snapshot.docs
-                .map(doc => doc.data())
+                .map(doc => {
+                    const u = doc.data();
+                    // Migrasi otomatis akun utama lama (protected / id 1 / username 'admin') -> role developer
+                    if ((u.protected === true || Number(u.id) === 1 || String(u.username || '').toLowerCase() === 'admin') && u.role === 'admin') {
+                        u.role = 'developer';
+                        u.status = 'approved';
+                        u.protected = true;
+                        db.collection('pos_users').doc(String(u.id)).set(u).catch(() => {});
+                    }
+                    return u;
+                })
                 .sort((a, b) => Number(a.id) - Number(b.id));
 
             localStorage.setItem('pos_users', JSON.stringify(dataAkun));
@@ -295,6 +327,15 @@ function jalankanRealtimeFirestore() {
             db.collection('pos_pengaturan').doc('payment').set(dataPayment);
         }
     }, err => console.error("Error sync payment:", err));
+
+    // 9b. Real-time Konfigurasi EmailJS OTP (public keys — aman dibaca agar Lupa Password jalan sebelum login)
+    db.collection('pos_pengaturan').doc('emailjs').onSnapshot((doc) => {
+        if (doc.exists) {
+            dataEmailOtp = doc.data();
+            localStorage.setItem('pos_emailjs', JSON.stringify(dataEmailOtp));
+            if (typeof loadPengaturanEmailOtp === 'function') loadPengaturanEmailOtp();
+        }
+    }, err => console.warn("Info sync emailjs:", err));
 
     // 10. Real-time Shift Aktif & Riwayat Tutup Kas
     db.collection('pos_pengaturan').doc('shift_aktif').onSnapshot((doc) => {

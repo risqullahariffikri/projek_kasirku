@@ -1,4 +1,4 @@
-/* css/responsive.css — Sidebar Collapse & Mobile Dashboard */
+/* css/responsive.css — Sidebar Collapse, Hybrid POS Cart & Mobile-First Polish */
 
 .sidebar.collapsed { width: 64px; min-width: 64px; }
 .sidebar.collapsed .sidebar-brand-group,
@@ -20,192 +20,390 @@
 }
 .sidebar-backdrop.show { display: block; }
 
-.mobile-cart-bar,
-.mobile-cart-header { display: none; }
-
-@media (max-width: 1080px) {
-    .penjualan-container { grid-template-columns: minmax(0, 1.35fr) minmax(330px, 1fr); }
-    .penjualan-container.cart-expanded { grid-template-columns: minmax(0, 1fr) minmax(360px, 1.2fr); }
+/* ==========================================
+   TABLET & LAYAR SEDANG (< 1100px)
+   Otomatis beralih ke Katalog Full Width + Floating Cart Drawer
+   ========================================== */
+@media (max-width: 1099px) {
     .date-pill { display: none; }
+
+    .penjualan-container,
+    .penjualan-container.cart-expanded {
+        display: block;
+        grid-template-columns: none;
+    }
+
+    .produk-grid {
+        padding-bottom: 92px;
+    }
+
+    .cart-backdrop {
+        display: block;
+    }
+
+    .keranjang-section {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(440px, 100vw);
+        height: 100dvh;
+        max-height: 100dvh;
+        border: none;
+        border-left: 1px solid var(--slate-200);
+        border-radius: 0;
+        padding: 16px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+        z-index: 1500;
+        box-shadow: -12px 0 36px rgba(15, 23, 42, 0.16);
+        transform: translateX(100%);
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+            transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+            width 0.22s ease,
+            visibility 0.3s ease;
+    }
+    .keranjang-section.drawer-open {
+        transform: translateX(0);
+        visibility: visible;
+        pointer-events: auto;
+    }
+    .keranjang-section.drawer-expanded {
+        width: min(620px, 100vw);
+    }
+
+    #tab-penjualan.active .cart-fab {
+        display: inline-flex;
+    }
+
+    .btn-drawer-close {
+        display: inline-flex;
+    }
 }
 
+/* ==========================================
+   MOBILE / HP (<= 820px)
+   ========================================== */
 @media (max-width: 820px) {
     .mobile-menu-trigger {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 34px;
-        height: 34px;
-        border-radius: 7px;
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
         background: var(--white);
         border: 1px solid var(--slate-200);
         color: var(--slate-700);
         cursor: pointer;
         flex-shrink: 0;
     }
-    .mobile-menu-trigger svg { width: 17px; height: 17px; }
+    .mobile-menu-trigger svg { width: 18px; height: 18px; }
 
     .sidebar {
         position: fixed;
         top: 0;
         bottom: 0;
         left: 0;
-        width: 248px;
-        min-width: 248px;
+        width: min(272px, 82vw);
+        min-width: 0;
         transform: translateX(-100%);
-        transition: transform 0.2s ease;
+        transition: transform 0.22s ease;
         z-index: 999;
-        box-shadow: 8px 0 28px rgba(9, 9, 11, 0.14);
+        box-shadow: none;
     }
-    .sidebar.mobile-open { transform: translateX(0); }
+    .sidebar.mobile-open {
+        transform: translateX(0);
+        box-shadow: 8px 0 28px rgba(9, 9, 11, 0.16);
+    }
 
-    .content-header { height: 54px; padding: 0 12px; }
+    /* Header aman dari bentrok tombol */
+    .content-header { height: 56px; padding: 0 12px; gap: 8px; }
+    .header-left { gap: 8px; }
     .header-title-group h2 { font-size: 15px; }
     .header-subtitle, .sync-pill, .date-pill, .user-trigger-text { display: none; }
-    .user-menu-trigger { padding: 2px 5px 2px 3px; }
+    .header-right { gap: 6px; }
+    .user-menu-trigger { padding: 3px 6px 3px 3px; min-height: 36px; }
+    .header-dropdown { max-width: calc(100vw - 24px); width: 215px; }
     .content-body { padding: 12px; }
 
-    .kpi-grid, .kpi-grid.cols-2 { grid-template-columns: 1fr; gap: 9px; }
-    .kpi-card { padding: 12px 14px; }
-    .kpi-value { font-size: 18px; }
-    .card-container { padding: 14px; }
-
-    input, select, textarea, .form-input { font-size: 16px !important; }
-
-    .penjualan-container { display: block; height: auto; padding-bottom: 78px; }
-    .produk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow: visible; padding: 2px 0 8px; }
-    .produk-card { padding: 11px; }
-    .produk-card h4 { font-size: 12.5px; }
-    .card-bottom { flex-direction: column; align-items: stretch; gap: 6px; }
-    .btn-tambah { width: 100%; justify-content: center; padding: 7px; }
-
-    .search-bar-row { flex-wrap: wrap; gap: 8px; }
-    .search-input-wrap { max-width: 100%; width: 100%; }
-
-    .mobile-cart-bar {
-        display: flex;
-        position: fixed;
+    /* Toast tidak menutupi tombol keranjang bawah */
+    .toast-container {
+        top: 10px;
         left: 12px;
         right: 12px;
-        bottom: 12px;
-        z-index: 900;
-        background: var(--ink);
-        color: var(--white);
-        padding: 11px 14px;
-        border-radius: 10px;
-        box-shadow: 0 8px 24px rgba(9, 9, 11, 0.25);
-        justify-content: space-between;
-        align-items: center;
-        cursor: pointer;
+        max-width: none;
     }
-    .mobile-cart-info { display: flex; flex-direction: column; }
-    .mobile-cart-badge { font-size: 11px; color: #a1a1aa; }
-    .mobile-cart-info strong { font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .mobile-cart-cta { font-size: 12.5px; font-weight: 600; background: rgba(255,255,255,0.14); padding: 6px 11px; border-radius: 6px; }
 
-    .keranjang-section {
-        display: none;
-        position: fixed;
-        inset: 0;
-        width: 100vw;
-        height: 100dvh;
-        max-height: 100dvh;
-        border-radius: 0;
-        border: none;
-        z-index: 1500;
-        background: var(--white);
-        padding: 0 14px 28px;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
+    /* Banner alert stack rapi ke bawah */
+    .admin-acc-alert,
+    .pending-user-banner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
     }
-    .keranjang-section.mobile-show { display: flex; flex-direction: column; }
-    .keranjang-panel-header { display: none; }
-
-    .mobile-cart-header {
-        display: flex;
-        position: sticky;
-        top: 0;
-        z-index: 20;
-        background: var(--white);
-        justify-content: space-between;
-        align-items: center;
-        padding: 14px 0 12px;
-        margin-bottom: 12px;
-        border-bottom: 1px solid var(--slate-200);
+    .admin-acc-alert button,
+    .admin-acc-alert .btn-primary,
+    .admin-acc-alert .btn-dark,
+    .pending-user-banner button {
+        width: 100%;
     }
-    .btn-close-cart {
-        background: var(--slate-100);
-        color: var(--ink);
-        border: 1px solid var(--slate-200);
-        border-radius: 6px;
-        padding: 6px 11px;
-        font-size: 12.5px;
-        font-weight: 600;
-        cursor: pointer;
+
+    /* KPI 2 kolom rapi */
+    .kpi-grid, .kpi-grid.cols-2, .kpi-grid.cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
     }
-    .keranjang-items { flex: none; overflow: visible; min-height: 0; }
-    .keranjang-item { grid-template-columns: 1fr; gap: 6px; padding: 10px 4px; }
-    .keranjang-item-actions { justify-content: flex-start; }
-    .item-total { margin-left: auto; min-width: 0; }
-    .btn-expand-cart { display: none; }
-
-    .stok-header-action { flex-direction: column; align-items: stretch; }
-    .stok-header-action .search-input-wrap,
-    .stok-header-action input,
-    .stok-header-action select { max-width: 100% !important; width: 100% !important; }
-    .stok-header-action > div { display: flex; flex-wrap: wrap; gap: 7px; }
-    .stok-header-action > div > * { flex: 1; justify-content: center; }
-
-    .pengaturan-layout { grid-template-columns: 1fr; }
-    .pengaturan-menu { flex-direction: row; overflow-x: auto; padding: 5px; }
-    .set-menu-item { flex: 1; justify-content: center; white-space: nowrap; font-size: 12.5px; padding: 8px 10px; }
-
-    .modal-box { padding: 18px; }
-}
-
-/* ==========================================
-   PERBAIKAN TAMPILAN HP
-   ========================================== */
-
-/* Ikon cari tidak menimpa teks */
-.content .search-input-wrap input.form-input { padding-left: 36px; }
-
-@media (max-width: 820px) {
-    /* Judul section tidak tertutup navbar saat menu diklik */
-    .lp-section, .lp-footer { scroll-margin-top: 64px; }
-
-    /* Tombol utama selebar layar */
-    .lp-hero-cta, .lp-cta-actions { flex-direction: column; align-items: stretch; width: 100%; }
-
-    /* Kartu fitur lebih ringkas: ikon di samping judul */
-    .lp-feature-card { display: grid; grid-template-columns: 36px 1fr; column-gap: 12px; align-items: center; padding: 18px 16px; }
-    .lp-feature-icon { margin-bottom: 0; }
-    .lp-feature-card h3 { margin-bottom: 0; }
-    .lp-feature-card p { grid-column: 1 / -1; margin-top: 8px; }
-
-    /* Bayangan sidebar hanya saat dibuka */
-    .sidebar { box-shadow: none; }
-    .sidebar.mobile-open { box-shadow: 8px 0 28px rgba(9, 9, 11, 0.14); }
-
-    /* Kartu ringkasan 2 kolom */
-    .kpi-grid, .kpi-grid.cols-2, .kpi-grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .kpi-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
     .kpi-card { padding: 11px 12px; min-width: 0; }
     .kpi-card .kpi-icon { display: none; }
     .kpi-value { font-size: 17px; overflow-wrap: anywhere; }
+    .card-container { padding: 14px; }
 
-    /* Pencarian dan filter disusun ke bawah */
-    .stok-header-action .search-input-wrap { flex: none; }
+    /* Cegah iOS auto-zoom saat fokus input */
+    input, select, textarea, .form-input { font-size: 16px !important; }
+
+    /* Katalog Penjualan HP */
+    .penjualan-container {
+        height: auto;
+        padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    }
+    .produk-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
+        overflow: visible;
+        padding: 2px 0 14px;
+    }
+    .produk-card { padding: 11px; gap: 10px; }
+    .produk-card h4 { font-size: 12.5px; }
+    .card-bottom { flex-direction: column; align-items: stretch; gap: 7px; }
+    .btn-tambah {
+        width: 100%;
+        justify-content: center;
+        padding: 8px;
+        min-height: 36px;
+        font-size: 12px;
+    }
+
+    .search-bar-row { flex-wrap: nowrap; gap: 8px; }
+    .search-input-wrap { max-width: 100% !important; width: 100%; flex: 1; min-width: 0; }
+    .count-chip { flex-shrink: 0; padding: 6px 9px; }
+
+    .katalog-kat-pills {
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 8px;
+    }
+    .katalog-kat-pills::-webkit-scrollbar { display: none; }
+    .kat-pill-btn { padding: 6px 12px; min-height: 34px; }
+
+    /* Floating Cart Button HP */
+    .cart-fab {
+        right: 16px;
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        width: 56px;
+        height: 56px;
+    }
+    .cart-fab-tooltip { display: none; }
+
+    /* Drawer Keranjang HP penuh & nyaman di-tap */
+    .keranjang-section {
+        width: 100vw;
+        border-left: none;
+        padding: 14px 14px calc(22px + env(safe-area-inset-bottom, 0px));
+    }
+    .keranjang-section.drawer-expanded { width: 100vw; }
+    .keranjang-panel-header { gap: 10px; }
+    .cart-header-actions { gap: 8px; }
+    .btn-clear-cart { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+    .btn-drawer-close { width: 34px; height: 34px; font-size: 20px; }
+    .btn-expand-cart { display: none; }
+
+    .keranjang-items { flex: none; overflow: visible; min-height: 0; }
+    .keranjang-item { grid-template-columns: 1fr; gap: 8px; padding: 11px 4px; }
+    .keranjang-item-actions { justify-content: flex-start; gap: 8px; }
+    .qty-btn { width: 32px; height: 32px; font-size: 15px; }
+    .qty-value { min-width: 24px; font-size: 13.5px; }
+    .btn-remove-item { width: 30px; height: 30px; font-size: 17px; }
+    .item-total { margin-left: auto; min-width: 0; font-size: 13.5px; }
+
+    .cart-tool-btn { min-height: 38px; font-size: 12.5px; }
+    .payment-pill { padding: 9px 4px; font-size: 12.5px; min-height: 38px; }
+    .btn-bayar { min-height: 46px; font-size: 14.5px; }
+
+    /* Toolbar Stok, Riwayat, Pelanggan & Pengaturan bebas bentrok */
+    .stok-header-action {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 9px;
+    }
+    .stok-header-action .search-input-wrap {
+        flex: none;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+    .stok-header-action > div:not(.header-text-stack) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+    .stok-header-action > div.header-text-stack {
+        display: block;
+        width: 100%;
+    }
     .stok-header-action > div > .search-input-wrap,
     .stok-header-action > div > .stok-filter-group,
-    .stok-header-action > div > #filter-kategori-stok { flex: 1 1 100%; }
-    .stok-filter-group { display: flex; flex-wrap: nowrap; }
-    .stok-filter-btn { flex: 1; white-space: nowrap; }
+    .stok-header-action > div > #filter-kategori-stok {
+        flex: 1 1 100%;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+    .stok-header-action > div > button,
+    .stok-header-action > div > label {
+        flex: 1 1 46%;
+        justify-content: center;
+        min-height: 40px;
+    }
+    .stok-header-action > button {
+        width: 100%;
+        justify-content: center;
+        min-height: 40px;
+    }
+    .stok-filter-group { display: flex; flex-wrap: nowrap; overflow-x: auto; }
+    .stok-filter-btn { flex: 1; white-space: nowrap; min-height: 34px; }
 
+    /* Filter Riwayat: 2 dropdown sejajar rapi, tombol Export penuh */
     .stok-header-action > div > #filter-status-bayar,
-    .stok-header-action > div > #filter-waktu { flex: 1 1 40%; }
-    .stok-header-action > div > button[onclick="exportRiwayatCSV()"] { flex: 1 1 100%; }
+    .stok-header-action > div > #filter-waktu {
+        flex: 1 1 45%;
+        width: auto !important;
+        min-width: 130px;
+        max-width: 100% !important;
+    }
+    .stok-header-action > div > button[onclick="exportRiwayatCSV()"] {
+        flex: 1 1 100%;
+    }
 
-    /* Pesan "data kosong" di tabel tetap terlihat utuh */
-    .table-responsive .empty-state { position: sticky; left: 0; width: calc(100vw - 56px); max-width: 100%; }
+    /* Tabel nyaman di-scroll & tombol aksi tidak berdesakan */
+    .action-links { white-space: nowrap; gap: 2px; }
+    .action-btn { padding: 6px 9px; min-height: 32px; font-size: 12.5px; }
+    .table-responsive .empty-state {
+        position: sticky;
+        left: 0;
+        width: calc(100vw - 56px);
+        max-width: 100%;
+    }
+
+    /* Tab Pengaturan scroll horizontal tanpa memotong teks */
+    .pengaturan-layout { grid-template-columns: 1fr; gap: 12px; }
+    .pengaturan-menu {
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 6px;
+        gap: 6px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+    .pengaturan-menu::-webkit-scrollbar { display: none; }
+    .set-menu-item {
+        flex: 0 0 auto;
+        justify-content: center;
+        white-space: nowrap;
+        font-size: 12.5px;
+        padding: 9px 12px;
+        min-height: 38px;
+    }
+    .setting-row { gap: 12px; }
+
+    /* Dashboard periode scroll rapi */
+    .dash-period-pills {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        width: 100%;
+    }
+    .dash-period-pills::-webkit-scrollbar { display: none; }
+    .dash-period-btn { flex: 0 0 auto; min-height: 34px; }
+    .chart-card { padding: 14px; }
+    .chart-card-header { flex-wrap: wrap; gap: 8px; }
+
+    /* Modal & Footer rapi di layar HP */
+    .modal-overlay { padding: 10px; align-items: center; }
+    .modal-box {
+        padding: 16px;
+        max-height: 92dvh;
+        border-radius: 12px;
+    }
+    .modal-close-btn { width: 34px; height: 34px; font-size: 20px; }
+    .modal-footer {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .modal-footer > div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        width: 100%;
+    }
+    .modal-footer button {
+        flex: 1 1 44%;
+        min-height: 40px;
+    }
+
+    /* Form kas keluar shift tidak berdesakan */
+    .shift-expense-inputs {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .shift-expense-inputs #shift-keluar-ket {
+        grid-column: 1 / -1;
+    }
+    .shift-expense-inputs .btn-dark {
+        min-width: 48px;
+        min-height: 40px;
+    }
+
+    /* Landing page mobile spacing */
+    .lp-section, .lp-footer { scroll-margin-top: 64px; }
+    .lp-hero-cta, .lp-cta-actions { flex-direction: column; align-items: stretch; width: 100%; }
+    .lp-hero-cta .lp-btn, .lp-cta-actions .lp-btn { width: 100%; min-height: 44px; }
+    .lp-social-link { flex: 1 1 auto; justify-content: center; min-height: 38px; }
+    .lp-feature-card {
+        display: grid;
+        grid-template-columns: 36px 1fr;
+        column-gap: 12px;
+        align-items: center;
+        padding: 18px 16px;
+    }
+    .lp-feature-icon { margin-bottom: 0; }
+    .lp-feature-card h3 { margin-bottom: 0; }
+    .lp-feature-card p { grid-column: 1 / -1; margin-top: 8px; }
 }
+
+/* ==========================================
+   LAYAR HP SANGAT KECIL (<= 400px)
+   ========================================== */
+@media (max-width: 400px) {
+    .stok-header-action > div > button,
+    .stok-header-action > div > label,
+    .stok-header-action > div > #filter-status-bayar,
+    .stok-header-action > div > #filter-waktu {
+        flex: 1 1 100%;
+    }
+    .produk-grid {
+        gap: 7px;
+    }
+    .produk-card {
+        padding: 10px;
+    }
+    .modal-footer button {
+        flex: 1 1 100%;
+    }
+    .header-title-group h2 {
+        font-size: 14px;
+    }
+}
+
+/* Ikon cari tidak menimpa teks */
+.content .search-input-wrap input.form-input { padding-left: 36px; }

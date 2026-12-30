@@ -211,6 +211,14 @@ function hapusItemKeranjang(id) {
     renderKeranjang();
 }
 
+function animateCartFab() {
+    const fab = document.getElementById('cart-fab');
+    if (!fab) return;
+    fab.classList.remove('fab-pop');
+    void fab.offsetWidth;
+    fab.classList.add('fab-pop');
+}
+
 function tambahJasaKeKeranjang() {
     const namaInput = document.getElementById('nama-jasa');
     const hargaInput = document.getElementById('harga-jasa');
@@ -232,6 +240,7 @@ function tambahJasaKeKeranjang() {
     namaInput.value = '';
     hargaInput.value = '';
     renderKeranjang();
+    animateCartFab();
     notifPenjualan(`Jasa "${nama}" ditambahkan ke keranjang.`, 'success');
 }
 
@@ -312,6 +321,7 @@ function tambahKeKeranjang(id) {
         keranjang.push({ ...item, qty: 1 });
     }
     renderKeranjang();
+    animateCartFab();
 }
 
 function ubahQty(id, delta) {
@@ -471,10 +481,16 @@ function renderKeranjang() {
     const totalItem = keranjang.reduce((acc, item) => acc + item.qty, 0);
     const headerCount = document.getElementById('cart-header-count');
     if (headerCount) headerCount.innerText = totalItem;
-    const mobileCount = document.getElementById('mobile-cart-count');
-    const mobileTotal = document.getElementById('mobile-cart-total');
-    if (mobileCount) mobileCount.innerText = `${totalItem} Item`;
-    if (mobileTotal) mobileTotal.innerText = 'Rp ' + totalBelanja.toLocaleString('id-ID');
+
+    const fabCount = document.getElementById('cart-fab-count');
+    if (fabCount) {
+        fabCount.innerText = totalItem;
+        fabCount.classList.toggle('is-zero', totalItem === 0);
+    }
+    const fabTooltip = document.getElementById('cart-fab-tooltip');
+    if (fabTooltip) {
+        fabTooltip.innerText = `Keranjang · Rp ${totalBelanja.toLocaleString('id-ID')}`;
+    }
 
     updateEstimasiPoinKeranjang();
 
@@ -517,6 +533,59 @@ function hitungKembalianCheckout() {
     }
 }
 
+function setSlideCheckoutModal(slide = 'confirm') {
+    const sConfirm = document.getElementById('checkout-slide-confirm');
+    const sQris = document.getElementById('checkout-slide-qris');
+    const step1 = document.getElementById('qris-step-ind-1');
+    const step2 = document.getElementById('qris-step-ind-2');
+    const titleEl = document.getElementById('modal-bayar-title');
+
+    const isQrisSlide = slide === 'qris';
+    if (sConfirm) sConfirm.classList.toggle('active', !isQrisSlide);
+    if (sQris) sQris.classList.toggle('active', isQrisSlide);
+    if (step1) step1.classList.toggle('active', !isQrisSlide);
+    if (step2) step2.classList.toggle('active', isQrisSlide);
+    if (titleEl) {
+        titleEl.textContent = isQrisSlide ? 'Scan Pembayaran QRIS' : 'Konfirmasi Pembayaran';
+    }
+}
+
+function lanjutKeSlideQris() {
+    if (statusBayarCheckout === 'belum_lunas') {
+        const dpNominal = Math.max(0, Number(document.getElementById('input-nominal-dp')?.value || 0));
+        if (dpNominal >= totalBelanja) {
+            return notifPenjualan('Nominal DP harus lebih kecil dari total. Gunakan status "Lunas" jika dibayar penuh.', 'warning');
+        }
+        const tagihanQr = dpNominal > 0 ? dpNominal : totalBelanja;
+        const elAmt = document.getElementById('checkout-qris-amount');
+        if (elAmt) elAmt.textContent = 'Rp ' + tagihanQr.toLocaleString('id-ID') + (dpNominal > 0 ? ' (DP)' : '');
+        if (typeof renderQrBayar === 'function') {
+            if (typeof modeQrisCheckout !== 'undefined') modeQrisCheckout = 'auto';
+            const resQr = renderQrBayar('checkout-qris-container', tagihanQr, 220, 'auto');
+            if (typeof updateQrisCheckoutHint === 'function') updateQrisCheckoutHint(resQr, tagihanQr);
+        }
+    } else {
+        const elAmt = document.getElementById('checkout-qris-amount');
+        if (elAmt) elAmt.textContent = 'Rp ' + totalBelanja.toLocaleString('id-ID');
+        if (typeof renderQrBayar === 'function') {
+            if (typeof modeQrisCheckout !== 'undefined') modeQrisCheckout = 'auto';
+            const resQr = renderQrBayar('checkout-qris-container', totalBelanja, 220, 'auto');
+            if (typeof updateQrisCheckoutHint === 'function') updateQrisCheckoutHint(resQr, totalBelanja);
+        }
+    }
+
+    const elMerchant = document.getElementById('checkout-qris-merchant');
+    if (elMerchant && typeof dataPayment !== 'undefined') {
+        elMerchant.textContent = dataPayment.qrisNama || 'QRIS Pembayaran';
+    }
+
+    setSlideCheckoutModal('qris');
+}
+
+function kembaliKeSlideKonfirmasi() {
+    setSlideCheckoutModal('confirm');
+}
+
 function bayar() {
     const namaPelanggan = document.getElementById('nama-pelanggan').value.trim() || 'Umum';
     const metodeSelect = document.getElementById('metode-bayar');
@@ -528,10 +597,14 @@ function bayar() {
     document.getElementById('konfirmasi-pelanggan').innerText = namaPelanggan;
     document.getElementById('konfirmasi-metode').innerText = metodeBayar;
 
+    const safeText = (v) => (typeof escapeHtmlSafe === 'function')
+        ? escapeHtmlSafe(v)
+        : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
     const listBarangHTML = keranjang.map(item => `
         <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px;">
-            <span>${item.nama} <strong style="color:#64748b;">×${item.qty}</strong></span>
-            <span style="font-weight: 700; color: #0f172a;">Rp ${(item.harga * item.qty).toLocaleString('id-ID')}</span>
+            <span>${safeText(item.nama)} <strong style="color:#64748b;">×${Number(item.qty) || 0}</strong></span>
+            <span style="font-weight: 700; color: var(--ink);">Rp ${(item.harga * item.qty).toLocaleString('id-ID')}</span>
         </div>
     `).join('');
     document.getElementById('konfirmasi-barang').innerHTML = listBarangHTML;
@@ -569,26 +642,32 @@ function bayar() {
     // Tampilkan panel sesuai metode bayar
     const pCash = document.getElementById('checkout-panel-cash');
     const pDebit = document.getElementById('checkout-panel-debit');
-    const pQris = document.getElementById('checkout-panel-qris');
-    [pCash, pDebit, pQris].forEach(p => p?.classList.remove('show'));
+    const pQrisSteps = document.getElementById('checkout-qris-steps');
+    const btnSubmit = document.getElementById('btn-checkout-submit');
+    const btnNextQris = document.getElementById('btn-checkout-next-qris');
+
+    [pCash, pDebit].forEach(p => p?.classList.remove('show'));
+    setSlideCheckoutModal('confirm');
 
     if (metodeVal === 'cash') {
         pCash?.classList.add('show');
+        if (pQrisSteps) pQrisSteps.style.display = 'none';
+        if (btnSubmit) btnSubmit.style.display = 'inline-flex';
+        if (btnNextQris) btnNextQris.style.display = 'none';
         const inputUang = document.getElementById('input-uang-diterima');
         if (inputUang) inputUang.value = totalBelanja;
         hitungKembalianCheckout();
     } else if (metodeVal === 'debit') {
         pDebit?.classList.add('show');
+        if (pQrisSteps) pQrisSteps.style.display = 'none';
+        if (btnSubmit) btnSubmit.style.display = 'inline-flex';
+        if (btnNextQris) btnNextQris.style.display = 'none';
         if (typeof renderRekeningCheckout === 'function') renderRekeningCheckout('checkout-bank-list');
     } else if (metodeVal === 'qris') {
-        pQris?.classList.add('show');
-        const elAmt = document.getElementById('checkout-qris-amount');
-        const elMerchant = document.getElementById('checkout-qris-merchant');
-        if (elAmt) elAmt.textContent = 'Rp ' + totalBelanja.toLocaleString('id-ID');
-        if (elMerchant && typeof dataPayment !== 'undefined') {
-            elMerchant.textContent = dataPayment.qrisNama || 'QRIS Dinamis';
-        }
-        if (typeof renderQrBayar === 'function') renderQrBayar('checkout-qris-container', totalBelanja, 176);
+        // Mode 2 Slide: Slide 1 Konfirmasi -> Slide 2 QRIS + tombol Pembayaran Selesai
+        if (pQrisSteps) pQrisSteps.style.display = 'flex';
+        if (btnSubmit) btnSubmit.style.display = 'none';
+        if (btnNextQris) btnNextQris.style.display = 'inline-flex';
     }
 
     document.getElementById('modal-konfirmasi-bayar').classList.add('show');
@@ -754,9 +833,13 @@ function cetakNotaObj(trx) {
     const posCfg = ambilConfigPos();
     const lebarCSS = posCfg.lebarKertas === '80mm' ? '340px' : '260px';
 
+    const esc = (v) => (typeof escapeHtmlSafe === 'function')
+        ? escapeHtmlSafe(v)
+        : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
     const teksBarang = trx.detailCustom
-        ? trx.detailCustom.replace(/\n/g, '<br>')
-        : (trx.items || []).map(i => `${i.nama} (x${i.qty}) = Rp ${(i.harga * i.qty).toLocaleString('id-ID')}`).join('<br>');
+        ? esc(trx.detailCustom).replace(/\n/g, '<br>')
+        : (trx.items || []).map(i => `${esc(i.nama)} (x${Number(i.qty) || 0}) = Rp ${(i.harga * i.qty).toLocaleString('id-ID')}`).join('<br>');
 
     let extras = '';
     if (trx.diskon > 0 || trx.potonganPoin > 0 || trx.pajak > 0) {
@@ -766,15 +849,17 @@ function cetakNotaObj(trx) {
     if (trx.potonganPoin > 0) extras += `<div class="flex"><span>Poin (${trx.poinDipakai}):</span><span>-Rp ${trx.potonganPoin.toLocaleString('id-ID')}</span></div>`;
     if (trx.pajak > 0) extras += `<div class="flex"><span>PPN (${trx.pajakPersen || 0}%):</span><span>Rp ${trx.pajak.toLocaleString('id-ID')}</span></div>`;
 
+    const metodeLower = String(trx.metode || '').toLowerCase();
+    const isCashTrx = metodeLower.includes('cash') || metodeLower.includes('tunai');
     const cashHTML = (trx.statusBayar === 'belum_lunas')
         ? `<div class="flex"><span>Status:</span><span>BELUM LUNAS (DP)</span></div>
            <div class="flex"><span>DP Dibayar:</span><span>Rp ${Number(trx.dp || 0).toLocaleString('id-ID')}</span></div>
            <div class="flex bold"><span>Sisa Piutang:</span><span>Rp ${Number(trx.sisaPiutang || 0).toLocaleString('id-ID')}</span></div>`
-        : ((String(trx.metode || '').toLowerCase() === 'cash' && trx.uangDiterima !== undefined)
+        : ((isCashTrx && trx.uangDiterima !== undefined)
             ? `<div class="flex"><span>Tunai:</span><span>Rp ${Number(trx.uangDiterima).toLocaleString('id-ID')}</span></div>
                <div class="flex"><span>Kembalian:</span><span>Rp ${Number(trx.kembalian || 0).toLocaleString('id-ID')}</span></div>`
             : '');
-    const mekanikLine = trx.mekanik ? `<div>Mekanik  : ${trx.mekanik}</div>` : '';
+    const mekanikLine = trx.mekanik ? `<div>Mekanik  : ${esc(trx.mekanik)}</div>` : '';
 
     const poinHTML = (posCfg.tampilPoinStruk !== false && trx.poinDidapat > 0)
         ? `<hr><div class="flex"><span>Poin Didapat:</span><span>+${trx.poinDidapat} poin</span></div>` +
@@ -795,24 +880,24 @@ function cetakNotaObj(trx) {
             </style>
         </head>
         <body>
-            <h2>${toko.nama}</h2>
-            <p>${toko.alamat}<br>Telp: ${toko.telp}</p>
+            <h2>${esc(toko.nama)}</h2>
+            <p>${esc(toko.alamat)}<br>Telp: ${esc(toko.telp)}</p>
             <hr>
-            <div>Waktu    : ${trx.tanggal}</div>
-            <div>No. Trx  : TRX-${trx.id}</div>
-            <div>Pelanggan: ${trx.pelanggan}</div>
-            <div>Kasir    : ${trx.kasir || 'Admin'}</div>
+            <div>Waktu    : ${esc(trx.tanggal)}</div>
+            <div>No. Trx  : TRX-${esc(trx.id)}</div>
+            <div>Pelanggan: ${esc(trx.pelanggan)}</div>
+            <div>Kasir    : ${esc(trx.kasir || 'Admin')}</div>
             ${mekanikLine}
             <hr>
             <div style="margin-bottom: 10px;">${teksBarang}</div>
             <hr>
             ${extras}
             <div class="flex bold"><span>TOTAL:</span><span>Rp ${Number(trx.total).toLocaleString('id-ID')}</span></div>
-            <div class="flex"><span>Pembayaran:</span><span>${trx.metode}</span></div>
+            <div class="flex"><span>Pembayaran:</span><span>${esc(trx.metode)}</span></div>
             ${cashHTML}
             ${poinHTML}
             <hr>
-            <p style="margin-top: 12px;">${toko.pesan}</p>
+            <p style="margin-top: 12px;">${esc(toko.pesan)}</p>
             <script>window.onload = function() { window.print(); window.close(); }<\/script>
         </body>
         </html>
@@ -822,6 +907,8 @@ function cetakNotaObj(trx) {
     if (printWindow) {
         printWindow.document.write(strukHTML);
         printWindow.document.close();
+    } else {
+        notifPenjualan('Izinkan popup browser untuk mencetak struk.', 'warning', 4500);
     }
 }
 

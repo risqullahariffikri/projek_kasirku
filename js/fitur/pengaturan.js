@@ -5,7 +5,64 @@ let idJasaDiedit = null;
 let idKategoriDiedit = null;
 let filterPenggunaAktif = 'semua';
 
+function cekIzinPengaturan(permKey) {
+    if (typeof punyaIzin === 'function') return punyaIzin(permKey);
+    return typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'developer';
+}
+
+function getLabelBadgeIzin(akun) {
+    if (!akun || akun.role === 'developer') return '';
+    const izin = (typeof normalisasiPermissions === 'function')
+        ? normalisasiPermissions(akun.role, akun.izin)
+        : (akun.izin || {});
+    const chips = [];
+    if (akun.role === 'admin') {
+        if (izin.resetData) chips.push('Reset');
+        if (izin.kelolaPengguna) chips.push('User');
+        if (izin.backupData) chips.push('Backup');
+        if (izin.kelolaEmailOtp) chips.push('OTP');
+        if (izin.lihatHargaModal === false) chips.push('Tanpa Modal');
+    } else if (akun.role === 'kasir') {
+        if (izin.lihatHargaModal) chips.push('Modal');
+    }
+    if (chips.length === 0) return '';
+    return `<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">${chips.map(c => `<span class="badge-pill slate" style="font-size:10px; padding:1px 6px;">${c}</span>`).join('')}</div>`;
+}
+
+function updateTampilanIzinModal() {
+    const role = document.getElementById('modal-user-role')?.value || 'kasir';
+    const wrap = document.getElementById('group-user-permissions');
+    const devNote = document.getElementById('perm-dev-note');
+    const listWrap = document.getElementById('perm-checkbox-list');
+    const adminOnlyRows = document.querySelectorAll('#perm-checkbox-list .perm-admin-only');
+    if (!wrap) return;
+
+    if (role === 'user' || role === 'pelanggan') {
+        wrap.style.display = 'none';
+        return;
+    }
+
+    wrap.style.display = 'block';
+    if (role === 'developer') {
+        if (devNote) devNote.style.display = 'block';
+        if (listWrap) listWrap.style.display = 'none';
+        return;
+    }
+
+    if (devNote) devNote.style.display = 'none';
+    if (listWrap) listWrap.style.display = 'flex';
+    adminOnlyRows.forEach(el => {
+        el.style.display = role === 'admin' ? 'flex' : 'none';
+    });
+}
+
 function switchSetTab(tabId) {
+    // Lindungi sub-tab Manajemen Pengguna berdasarkan izin per-akun
+    if (tabId === 'pengguna' && !cekIzinPengaturan('kelolaPengguna')) {
+        showToast?.('Anda tidak memiliki izin mengelola akun & hak akses.', 'warning');
+        tabId = 'profil';
+    }
+
     document.querySelectorAll('.set-content-item').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.set-menu-item').forEach(el => {
         el.classList.toggle('active', el.dataset.setTab === tabId);
@@ -17,7 +74,10 @@ function switchSetTab(tabId) {
     if (tabId === 'jasa') renderJasaMaster();
     if (tabId === 'poin') loadPengaturanPoin();
     if (tabId === 'payment' && typeof loadPengaturanPayment === 'function') loadPengaturanPayment();
-    if (tabId === 'struk') loadPengaturanPos();
+    if (tabId === 'struk') {
+        loadPengaturanPos();
+        if (typeof loadPengaturanEmailOtp === 'function') loadPengaturanEmailOtp();
+    }
     if (tabId === 'pengguna') renderPengguna();
 }
 
@@ -160,6 +220,12 @@ function simpanAkunKeMemori() {
 
 // Aksi 1-klik Admin untuk menyetujui (ACC) pendaftar User baru
 function accPengguna(id, roleBaru) {
+    if (!cekIzinPengaturan('kelolaPengguna')) {
+        return showToast?.('Anda tidak memiliki izin menyetujui (ACC) akun.', 'warning');
+    }
+    if (roleBaru === 'developer' && typeof currentUser !== 'undefined' && currentUser && currentUser.role !== 'developer') {
+        return showToast?.('Hanya Development yang dapat memberikan akses Development.', 'warning');
+    }
     const index = dataAkun.findIndex(u => String(u.id) === String(id));
     if (index === -1) return;
 
@@ -214,11 +280,12 @@ function renderPengguna(keyword = '') {
         hasilCari.forEach(akun => {
             const pending = isAkunPending(akun);
             const protectedAdmin = isAdminUtama(akun);
-            const roleClass = akun.role === 'admin' ? 'blue' : (akun.role === 'kasir' ? 'emerald' : (pending ? 'amber' : 'slate'));
-            const roleLabel = pending ? 'USER · MENUNGGU ACC' : (akun.role || 'kasir').toUpperCase();
+            const roleClass = akun.role === 'developer' ? 'dev' : (akun.role === 'admin' ? 'blue' : (akun.role === 'kasir' ? 'emerald' : (pending ? 'amber' : 'slate')));
+            const roleLabel = pending ? 'USER · MENUNGGU ACC' : (akun.role === 'developer' ? 'DEVELOPMENT' : (akun.role || 'kasir').toUpperCase());
             const emailLine = akun.email ? `<div style="font-size: 11.5px; color: var(--slate-500); margin-top: 2px;">${akun.email}</div>` : '';
             const telpLine = akun.telp ? `<div style="font-size: 11.5px; color: var(--slate-400); margin-top: 1px;">WA: ${akun.telp}</div>` : '';
-            const protectedBadge = protectedAdmin ? `<span class="badge-pill blue" style="margin-left: 6px; font-size: 10px; padding: 2px 7px;">UTAMA</span>` : '';
+            const protectedBadge = protectedAdmin ? `<span class="badge-pill dev" style="margin-left: 6px; font-size: 10px; padding: 2px 7px;">UTAMA</span>` : '';
+            const izinChips = pending ? '' : getLabelBadgeIzin(akun);
 
             const accButtons = pending ? `
                 <button type="button" class="action-btn approve" onclick="accPengguna(${akun.id}, 'kasir')" title="Setujui sebagai Kasir">ACC Kasir</button>
@@ -243,6 +310,7 @@ function renderPengguna(keyword = '') {
                     <td class="mono" style="font-size: 12.5px; color: var(--slate-600);">${akun.username}</td>
                     <td>
                         <span class="badge-pill ${roleClass}">${roleLabel}</span>
+                        ${izinChips}
                     </td>
                     <td>
                         <div class="action-links" style="flex-wrap: wrap;">
@@ -267,6 +335,15 @@ function bukaFormPengguna() {
     const statusEl = document.getElementById('modal-user-status');
     if (statusEl) statusEl.value = 'approved';
 
+    // Set checkbox izin default (Admin: lihatHargaModal aktif, lainnya nonaktif)
+    const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
+    setChk('perm-resetData', false);
+    setChk('perm-kelolaPengguna', false);
+    setChk('perm-backupData', false);
+    setChk('perm-kelolaEmailOtp', false);
+    setChk('perm-lihatHargaModal', false);
+    updateTampilanIzinModal();
+
     const modalTitle = document.querySelector('#modal-pengguna h3');
     if (modalTitle) modalTitle.innerText = "Tambah Pengguna Baru";
 
@@ -290,6 +367,18 @@ function bukaFormEditPengguna(id) {
     const statusEl = document.getElementById('modal-user-status');
     if (statusEl) statusEl.value = isAkunPending(akun) ? 'pending' : 'approved';
 
+    // Muat izin khusus per-akun
+    const izinAktif = (typeof normalisasiPermissions === 'function')
+        ? normalisasiPermissions(akun.role || 'kasir', akun.izin)
+        : (akun.izin || {});
+    const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = !!val; };
+    setChk('perm-resetData', izinAktif.resetData);
+    setChk('perm-kelolaPengguna', izinAktif.kelolaPengguna);
+    setChk('perm-backupData', izinAktif.backupData);
+    setChk('perm-kelolaEmailOtp', izinAktif.kelolaEmailOtp);
+    setChk('perm-lihatHargaModal', izinAktif.lihatHargaModal);
+    updateTampilanIzinModal();
+
     const modalTitle = document.querySelector('#modal-pengguna h3');
     if (modalTitle) modalTitle.innerText = "Edit Akses Pengguna";
 
@@ -305,6 +394,9 @@ function tutupFormPengguna() {
 }
 
 function tambahPenggunaBaru() {
+    if (!cekIzinPengaturan('kelolaPengguna')) {
+        return showToast?.('Anda tidak memiliki izin mengelola akun pengguna.', 'warning');
+    }
     const nameEl = document.getElementById('modal-user-nama');
     const userEl = document.getElementById('modal-user-username');
     const emailEl = document.getElementById('modal-user-email');
@@ -321,6 +413,32 @@ function tambahPenggunaBaru() {
     let role = roleEl.value;
     let status = role === 'user' ? 'pending' : (statusEl ? statusEl.value : 'approved');
 
+    // Non-developer tidak boleh membuat/mengangkat akun menjadi Development
+    const isCallerDev = typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'developer';
+    if (role === 'developer' && !isCallerDev) {
+        return showToast?.('Hanya Development yang dapat memberikan role Development.', 'warning');
+    }
+
+    const izinForm = role === 'developer'
+        ? { resetData: true, kelolaPengguna: true, backupData: true, kelolaEmailOtp: true, lihatHargaModal: true }
+        : (role === 'admin'
+            ? {
+                resetData: !!document.getElementById('perm-resetData')?.checked,
+                kelolaPengguna: !!document.getElementById('perm-kelolaPengguna')?.checked,
+                backupData: !!document.getElementById('perm-backupData')?.checked,
+                kelolaEmailOtp: !!document.getElementById('perm-kelolaEmailOtp')?.checked,
+                lihatHargaModal: !!document.getElementById('perm-lihatHargaModal')?.checked
+            }
+            : (role === 'kasir'
+                ? {
+                    resetData: false,
+                    kelolaPengguna: false,
+                    backupData: false,
+                    kelolaEmailOtp: false,
+                    lihatHargaModal: !!document.getElementById('perm-lihatHargaModal')?.checked
+                }
+                : { resetData: false, kelolaPengguna: false, backupData: false, kelolaEmailOtp: false, lihatHargaModal: false }));
+
     if (!name || !username || !password) {
         return showToast?.('Semua kolom wajib diisi!', 'warning');
     }
@@ -336,9 +454,12 @@ function tambahPenggunaBaru() {
             const akunLama = dataAkun[index];
             const usernameLama = akunLama.username;
 
-            // Jaga agar Admin Utama tidak bisa diturunkan perannya atau di-pending-kan secara tidak sengaja
+            if (isAdminUtama(akunLama) && !isCallerDev) {
+                return showToast?.('Akun Development Utama hanya dapat diubah oleh Development.', 'warning');
+            }
+            // Jaga agar Akun Utama (Development) tidak bisa diturunkan perannya atau di-pending-kan secara tidak sengaja
             if (isAdminUtama(akunLama)) {
-                role = 'admin';
+                role = 'developer';
                 status = 'approved';
             }
 
@@ -350,12 +471,16 @@ function tambahPenggunaBaru() {
                 return showToast?.('Email sudah dipakai akun lain!', 'warning');
             }
 
-            dataAkun[index] = { ...akunLama, id: idPenggunaDiedit, name, username, email, password, role, status };
+            const izinFinal = isAdminUtama(akunLama)
+                ? { resetData: true, kelolaPengguna: true, backupData: true, kelolaEmailOtp: true, lihatHargaModal: true }
+                : (isCallerDev ? izinForm : (akunLama.izin || izinForm));
+
+            dataAkun[index] = { ...akunLama, id: idPenggunaDiedit, name, username, email, password, role, status, izin: izinFinal };
             akunTarget = dataAkun[index];
 
             let sesiSaatIni = JSON.parse(localStorage.getItem('pos_user'));
             if (sesiSaatIni && sesiSaatIni.username === usernameLama) {
-                sesiSaatIni = { role, status, name, username, email };
+                sesiSaatIni = { role, status, name, username, email, izin: izinFinal };
                 localStorage.setItem('pos_user', JSON.stringify(sesiSaatIni));
                 if (typeof currentUser !== 'undefined' && currentUser) {
                     currentUser.name = name;
@@ -363,12 +488,13 @@ function tambahPenggunaBaru() {
                     currentUser.email = email;
                     currentUser.role = role;
                     currentUser.status = status;
+                    currentUser.izin = izinFinal;
                 }
                 if (typeof updateUserIdentityUI === 'function') updateUserIdentityUI();
                 if (typeof aturHakAkses === 'function') aturHakAkses();
             }
 
-            if (typeof showToast === 'function') showToast('Data & akses pengguna berhasil diperbarui!', 'success');
+            if (typeof showToast === 'function') showToast('Data & hak akses pengguna berhasil diperbarui!', 'success');
         }
     } else {
         if (dataAkun.some(u => u.username === username)) {
@@ -377,7 +503,7 @@ function tambahPenggunaBaru() {
         if (email && dataAkun.some(u => u.email && String(u.email).toLowerCase() === email)) {
             return showToast?.('Email sudah dipakai akun lain!', 'warning');
         }
-        akunTarget = { id: Date.now(), name, username, email, password, role, status };
+        akunTarget = { id: Date.now(), name, username, email, password, role, status, izin: izinForm };
         dataAkun.push(akunTarget);
         if (typeof showToast === 'function') showToast('Akun pengguna berhasil ditambahkan!', 'success');
     }
@@ -405,6 +531,9 @@ function togglePasswordVisibility() {
 }
 
 function hapusPengguna(id) {
+    if (!cekIzinPengaturan('kelolaPengguna')) {
+        return showToast?.('Anda tidak memiliki izin menghapus akun pengguna.', 'warning');
+    }
     if (dataAkun.length <= 1) {
         return showToast?.('Sistem harus memiliki minimal 1 akun aktif!', 'warning');
     }
@@ -413,12 +542,12 @@ function hapusPengguna(id) {
     if (!akunHapus) return;
 
     if (isAdminUtama(akunHapus)) {
-        return showToast?.('Akun Admin Utama dilindungi dan tidak dapat dihapus!', 'warning', 4500);
+        return showToast?.('Akun Development Utama dilindungi dan tidak dapat dihapus!', 'warning', 4500);
     }
 
-    const jumlahAdminAktif = dataAkun.filter(u => u.role === 'admin' && !isAkunPending(u)).length;
-    if (akunHapus.role === 'admin' && jumlahAdminAktif <= 1) {
-        return showToast?.('Minimal harus ada 1 akun Admin aktif di sistem!', 'warning', 4500);
+    const jumlahDevAktif = dataAkun.filter(u => (u.role === 'developer' || isAdminUtama(u)) && !isAkunPending(u)).length;
+    if (akunHapus.role === 'developer' && jumlahDevAktif <= 1) {
+        return showToast?.('Minimal harus ada 1 akun Development aktif di sistem!', 'warning', 4500);
     }
 
     const sesiSaatIni = JSON.parse(localStorage.getItem('pos_user'));
@@ -844,12 +973,16 @@ function simpanPengaturanPos() {
 }
 
 function exportBackupJSON() {
+    if (!cekIzinPengaturan('backupData')) {
+        return showToast?.('Anda tidak memiliki izin melakukan Backup data.', 'warning');
+    }
     const backup = {
         exportedAt: new Date().toISOString(),
         app: 'Kasirku POS',
         pos_stok: typeof dataStok !== 'undefined' ? dataStok : [],
         pos_riwayat: typeof dataRiwayat !== 'undefined' ? dataRiwayat : [],
         pos_pelanggan: typeof dataPelanggan !== 'undefined' ? dataPelanggan : [],
+        pos_mekanik: typeof dataMekanik !== 'undefined' ? dataMekanik : [],
         pos_jasa: dataJasa,
         pos_kategori: typeof dataKategori !== 'undefined' ? dataKategori : [],
         pos_toko: dataToko,
@@ -872,6 +1005,10 @@ function exportBackupJSON() {
 }
 
 function importBackupJSON(event) {
+    if (!cekIzinPengaturan('backupData')) {
+        if (event && event.target) event.target.value = '';
+        return showToast?.('Anda tidak memiliki izin melakukan Restore backup data.', 'warning');
+    }
     const file = event.target.files[0];
     if (!file) return;
 
@@ -893,6 +1030,12 @@ function importBackupJSON(event) {
                 dataPelanggan = parsed.pos_pelanggan;
                 localStorage.setItem('pos_pelanggan', JSON.stringify(dataPelanggan));
                 if (typeof simpanDokumenFirestore === 'function') dataPelanggan.forEach(item => simpanDokumenFirestore('pos_pelanggan', item));
+            }
+            if (Array.isArray(parsed.pos_mekanik) && typeof dataMekanik !== 'undefined') {
+                dataMekanik = parsed.pos_mekanik;
+                localStorage.setItem('pos_mekanik', JSON.stringify(dataMekanik));
+                if (typeof simpanDokumenFirestore === 'function') dataMekanik.forEach(item => simpanDokumenFirestore('pos_mekanik', item));
+                if (typeof renderMekanik === 'function') renderMekanik();
             }
             if (Array.isArray(parsed.pos_jasa)) {
                 dataJasa = parsed.pos_jasa;
@@ -954,11 +1097,14 @@ function getAdminEmailUntukReset() {
     if (typeof currentUser !== 'undefined' && currentUser && currentUser.email) {
         return String(currentUser.email).trim().toLowerCase();
     }
-    const adminAcc = (Array.isArray(dataAkun) ? dataAkun : []).find(u => isAdminUtama(u) || u.role === 'admin');
-    return adminAcc && adminAcc.email ? String(adminAcc.email).trim().toLowerCase() : '';
+    const devAcc = (Array.isArray(dataAkun) ? dataAkun : []).find(u => isAdminUtama(u) || u.role === 'developer' || u.role === 'admin');
+    return devAcc && devAcc.email ? String(devAcc.email).trim().toLowerCase() : '';
 }
 
 function bukaModalFactoryReset() {
+    if (!cekIzinPengaturan('resetData')) {
+        return showToast?.('Akun Anda tidak diizinkan melakukan Reset Semua Data. Hubungi Development.', 'warning', 4500);
+    }
     factoryResetOtpSession = null;
     const step1 = document.getElementById('factory-reset-step-1');
     const step2 = document.getElementById('factory-reset-step-2');
@@ -985,7 +1131,14 @@ function tutupModalFactoryReset() {
     factoryResetOtpSession = null;
 }
 
-function kirimOtpFactoryReset() {
+let frOtpCooldownUntil = 0;
+
+async function kirimOtpFactoryReset() {
+    if (Date.now() < frOtpCooldownUntil) {
+        const sisa = Math.ceil((frOtpCooldownUntil - Date.now()) / 1000);
+        return showToast?.(`Tunggu ${sisa} detik sebelum mengirim ulang OTP reset.`, 'warning');
+    }
+
     const adminEmail = getAdminEmailUntukReset();
     if (!adminEmail) {
         return showToast?.('Isi email pemulihan Anda terlebih dahulu di Pengaturan → Profil Akun.', 'warning', 4500);
@@ -996,17 +1149,58 @@ function kirimOtpFactoryReset() {
         return showToast?.('Centang kotak konfirmasi peringatan terlebih dahulu.', 'warning');
     }
 
+    const btn = document.getElementById('btn-fr-send-otp');
+    const oldText = btn ? btn.textContent : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Mengirim OTP...';
+    }
+
     const kode = String(Math.floor(100000 + Math.random() * 900000));
+    let hasilKirim = { sent: false, mode: 'demo' };
+    if (typeof kirimEmailOtpAsli === 'function') {
+        hasilKirim = await kirimEmailOtpAsli({
+            toEmail: adminEmail,
+            toName: (typeof currentUser !== 'undefined' && currentUser?.name) ? currentUser.name : 'Admin Utama',
+            otpCode: kode,
+            purpose: 'Konfirmasi Reset Semua Data Kasirku'
+        });
+    }
+
+    if (btn) {
+        btn.disabled = false;
+        btn.textContent = oldText || 'Kirim Kode OTP';
+    }
+
+    if (hasilKirim.mode === 'error') {
+        return showToast?.(`Gagal mengirim email OTP reset: ${hasilKirim.error}`, 'error', 6000);
+    }
+
     factoryResetOtpSession = {
         email: adminEmail,
         code: kode,
         expiresAt: Date.now() + 5 * 60 * 1000
     };
+    frOtpCooldownUntil = Date.now() + 60 * 1000;
 
+    const demoBox = document.getElementById('fr-otp-demo-box');
+    const realBox = document.getElementById('fr-otp-real-box');
     const elCode = document.getElementById('fr-otp-demo-code');
     const elTarget = document.getElementById('fr-otp-target-email');
-    if (elCode) elCode.textContent = kode;
+    const elRealTarget = document.getElementById('fr-otp-real-target-email');
+
     if (elTarget) elTarget.textContent = adminEmail;
+    if (elRealTarget) elRealTarget.textContent = adminEmail;
+
+    if (hasilKirim.sent) {
+        if (demoBox) demoBox.classList.remove('show');
+        if (realBox) realBox.classList.add('show');
+        if (elCode) elCode.textContent = '••••••';
+    } else {
+        if (elCode) elCode.textContent = kode;
+        if (demoBox) demoBox.classList.add('show');
+        if (realBox) realBox.classList.remove('show');
+    }
 
     const otpIn = document.getElementById('fr-otp-input');
     const wordIn = document.getElementById('fr-word-confirm');
@@ -1016,7 +1210,13 @@ function kirimOtpFactoryReset() {
 
     document.getElementById('factory-reset-step-1').style.display = 'none';
     document.getElementById('factory-reset-step-2').style.display = 'block';
-    showToast?.(`Kode OTP reset dikirim ke ${adminEmail}.`, 'info', 4000);
+    showToast?.(
+        hasilKirim.sent
+            ? `Kode OTP reset telah dikirim ke ${adminEmail}. Cek Inbox/Spam.`
+            : `Kode OTP simulasi dibuat untuk ${adminEmail} (aktifkan EmailJS di Pengaturan untuk kirim asli).`,
+        hasilKirim.sent ? 'success' : 'info',
+        5000
+    );
 }
 
 async function hapusSemuaDokumenKoleksi(namaKoleksi) {
@@ -1024,9 +1224,13 @@ async function hapusSemuaDokumenKoleksi(namaKoleksi) {
     try {
         const snap = await db.collection(namaKoleksi).get();
         if (snap.empty) return;
-        const batch = db.batch();
-        snap.docs.forEach(doc => batch.delete(doc.ref));
-        await batch.commit();
+        // Firestore batch limit = 500 dokumen per commit; chunk per 400 agar aman untuk data besar
+        const docs = snap.docs;
+        for (let i = 0; i < docs.length; i += 400) {
+            const batch = db.batch();
+            docs.slice(i, i + 400).forEach(doc => batch.delete(doc.ref));
+            await batch.commit();
+        }
     } catch (err) {
         console.error(`Gagal hapus koleksi ${namaKoleksi}:`, err);
     }
@@ -1062,7 +1266,7 @@ async function eksekusiFactoryReset() {
 
     // 1. Kosongkan seluruh data operasional lokal & reset ke setelan awal
     const keysToClear = [
-        'pos_stok', 'pos_riwayat', 'pos_pelanggan', 'pos_shift_aktif',
+        'pos_stok', 'pos_riwayat', 'pos_pelanggan', 'pos_mekanik', 'pos_shift_aktif',
         'pos_riwayat_shift', 'pos_jasa', 'pos_kategori', 'pos_payment',
         'pos_poin', 'pos_config', 'pos_toko'
     ];
@@ -1071,6 +1275,7 @@ async function eksekusiFactoryReset() {
     if (typeof dataStok !== 'undefined') dataStok = [];
     if (typeof dataRiwayat !== 'undefined') dataRiwayat = [];
     if (typeof dataPelanggan !== 'undefined') dataPelanggan = [];
+    if (typeof dataMekanik !== 'undefined') dataMekanik = [];
     if (typeof dataShiftAktif !== 'undefined') dataShiftAktif = null;
     if (typeof dataRiwayatShift !== 'undefined') dataRiwayatShift = [];
     if (typeof keranjang !== 'undefined') keranjang = [];
@@ -1109,6 +1314,7 @@ async function eksekusiFactoryReset() {
             hapusSemuaDokumenKoleksi('pos_stok'),
             hapusSemuaDokumenKoleksi('pos_riwayat'),
             hapusSemuaDokumenKoleksi('pos_pelanggan'),
+            hapusSemuaDokumenKoleksi('pos_mekanik'),
             hapusSemuaDokumenKoleksi('pos_shift')
         ]);
         db.collection('pos_pengaturan').doc('shift_aktif').delete().catch(() => {});
@@ -1135,6 +1341,7 @@ async function eksekusiFactoryReset() {
     if (typeof renderStok === 'function') renderStok();
     if (typeof renderRiwayat === 'function') renderRiwayat();
     if (typeof renderPelanggan === 'function') renderPelanggan();
+    if (typeof renderMekanik === 'function') renderMekanik();
     if (typeof renderKeranjang === 'function') renderKeranjang();
     if (typeof renderDashboard === 'function') renderDashboard();
     if (typeof updateShiftHeaderUI === 'function') updateShiftHeaderUI();

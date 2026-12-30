@@ -5,7 +5,8 @@ let idStokDiedit = null;
 let filterStokAktif = 'semua';
 
 function isRoleAdminAktif() {
-    return typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin';
+    if (typeof punyaIzin === 'function') return punyaIzin('lihatHargaModal');
+    return typeof currentUser !== 'undefined' && currentUser && (currentUser.role === 'admin' || currentUser.role === 'developer');
 }
 
 function getKategoriStokList() {

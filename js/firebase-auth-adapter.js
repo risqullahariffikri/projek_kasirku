@@ -190,17 +190,27 @@
                 if (!doc.exists) return;
                 const p = doc.data();
                 if (typeof currentUser !== 'undefined' && currentUser && currentUser.uid === fbUser.uid) {
-                    const changed = currentUser.role !== p.role || currentUser.status !== p.status || currentUser.name !== p.name;
+                    const changed = currentUser.role !== p.role
+                        || currentUser.status !== p.status
+                        || currentUser.name !== p.name
+                        || JSON.stringify(currentUser.izin || {}) !== JSON.stringify(p.izin || {});
                     currentUser.role = p.role;
                     currentUser.status = p.status;
                     currentUser.name = p.name;
+                    if (typeof normalisasiPermissions === 'function') {
+                        currentUser.izin = normalisasiPermissions(p.role, p.izin);
+                    } else if (p.izin) {
+                        currentUser.izin = p.izin;
+                    }
                     localStorage.setItem('pos_user', JSON.stringify(currentUser));
                     if (changed) {
                         updateUserIdentityUI?.();
                         aturHakAkses?.();
+                        if (typeof updatePendingBadgeUI === 'function') updatePendingBadgeUI();
                     }
                 }
-                if (p.role === 'admin' && p.status === 'approved' && !unsubAllUsers) {
+                const canReadAllUsers = (p.role === 'developer' || (p.role === 'admin' && p.izin && p.izin.kelolaPengguna)) && p.status === 'approved';
+                if (canReadAllUsers && !unsubAllUsers) {
                     unsubAllUsers = db.collection('pos_users').onSnapshot((snap) => {
                         dataAkun = snap.docs.map(d => d.data());
                         localStorage.setItem('pos_users', JSON.stringify(dataAkun));

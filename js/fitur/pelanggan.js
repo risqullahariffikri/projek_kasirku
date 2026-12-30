@@ -359,48 +359,134 @@ document.getElementById('search-pelanggan')?.addEventListener('input', function(
 
 let autocompletePelangganTerpasang = false;
 
+function bukaTutupDropdownPelanggan(forceState) {
+    const dropdownEl = document.getElementById('custom-dropdown-pelanggan');
+    if (!dropdownEl) return;
+    const isOpen = dropdownEl.style.display === 'block';
+    const next = typeof forceState === 'boolean' ? forceState : !isOpen;
+    if (next) {
+        if (typeof window._renderDropdownPelanggan === 'function') {
+            window._renderDropdownPelanggan('');
+        }
+        dropdownEl.style.display = 'block';
+        setTimeout(() => document.getElementById('pel-dd-search')?.focus(), 40);
+    } else {
+        dropdownEl.style.display = 'none';
+    }
+}
+
 function setupAutocompletePelanggan() {
     if (autocompletePelangganTerpasang) return;
 
     const inputEl = document.getElementById('nama-pelanggan');
     const dropdownEl = document.getElementById('custom-dropdown-pelanggan');
+    const groupEl = inputEl ? inputEl.closest('.cart-customer-group') : null;
     if (!inputEl || !dropdownEl) return;
 
-    function renderList(keyword = '') {
-        dropdownEl.innerHTML = '';
-        let hasilCari = [{ nama: 'Umum', plat: '', poin: 0 }];
+    const esc = (v) => (typeof escapeHtmlSafe === 'function')
+        ? escapeHtmlSafe(v)
+        : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-        const filterPelanggan = dataPelanggan.filter(p =>
-            (p.nama || '').toLowerCase().includes(keyword.toLowerCase()) ||
-            (p.plat || '').toLowerCase().includes(keyword.toLowerCase())
-        );
-
-        hasilCari = hasilCari.concat(filterPelanggan);
-
-        hasilCari.forEach(p => {
-            const div = document.createElement('div');
-            div.className = 'custom-dropdown-item';
-            const labelPoin = (p.poin && Number(p.poin) > 0) ? ` · ${p.poin} poin` : '';
-            div.innerText = p.plat ? `${p.nama} (${p.plat})${labelPoin}` : p.nama;
-            const valueText = p.plat ? `${p.nama} (${p.plat})` : p.nama;
-
-            div.onclick = function() {
-                inputEl.value = valueText;
-                dropdownEl.style.display = 'none';
-                if (typeof renderKeranjang === 'function') renderKeranjang();
-                else if (typeof updateEstimasiPoinKeranjang === 'function') updateEstimasiPoinKeranjang();
-            };
-            dropdownEl.appendChild(div);
-        });
-
-        dropdownEl.style.display = hasilCari.length > 0 ? 'block' : 'none';
+    function ensureStructure() {
+        if (!dropdownEl.querySelector('#pel-dd-search')) {
+            dropdownEl.innerHTML = `
+                <div class="dd-search-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="text" id="pel-dd-search" class="dd-search-input" placeholder="Cari nama, plat, atau HP..." autocomplete="off">
+                </div>
+                <div id="pel-dd-list" class="dd-list-scroll"></div>
+            `;
+            const searchIn = dropdownEl.querySelector('#pel-dd-search');
+            searchIn.addEventListener('input', function(e) {
+                renderList(e.target.value);
+            });
+            searchIn.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        }
     }
 
-    inputEl.addEventListener('input', function(e) { renderList(e.target.value); });
-    inputEl.addEventListener('focus', function(e) { renderList(e.target.value); });
+    function pilihPelanggan(valueText) {
+        inputEl.value = valueText;
+        dropdownEl.style.display = 'none';
+        if (typeof renderKeranjang === 'function') renderKeranjang();
+        else if (typeof updateEstimasiPoinKeranjang === 'function') updateEstimasiPoinKeranjang();
+    }
+
+    function renderList(keyword = '') {
+        ensureStructure();
+        const listWrap = dropdownEl.querySelector('#pel-dd-list');
+        if (!listWrap) return;
+
+        const cleanKw = String(keyword || '').trim().toLowerCase();
+        const kwSearch = cleanKw === 'umum' ? '' : cleanKw;
+        const selectedVal = String(inputEl.value || '').trim().toLowerCase();
+
+        // "Umum" SELALU paling atas
+        let html = `
+            <div class="custom-dropdown-item dd-item-umum ${selectedVal === 'umum' || !selectedVal ? 'is-selected' : ''}" data-val="Umum">
+                <span><strong>Umum</strong> <small class="dd-sub">Pembeli langsung / non-member</small></span>
+                ${selectedVal === 'umum' || !selectedVal ? '<span class="dd-check">✓</span>' : ''}
+            </div>
+        `;
+
+        const filterPelanggan = (dataPelanggan || []).filter(p => {
+            if (!kwSearch) return true;
+            return (p.nama || '').toLowerCase().includes(kwSearch)
+                || (p.plat || '').toLowerCase().includes(kwSearch)
+                || (p.telp || '').toLowerCase().includes(kwSearch);
+        });
+
+        if (filterPelanggan.length === 0 && kwSearch) {
+            html += `<div class="dd-empty-hint">Pelanggan "${esc(keyword)}" tidak ditemukan.</div>`;
+        } else if (filterPelanggan.length === 0) {
+            html += `<div class="dd-empty-hint">Belum ada pelanggan terdaftar.</div>`;
+        } else {
+            html += filterPelanggan.map(p => {
+                const valueText = p.plat ? `${p.nama} (${p.plat})` : p.nama;
+                const isSel = selectedVal === valueText.toLowerCase();
+                const poinNum = Number(p.poin) || 0;
+                const poinChip = poinNum > 0 ? `<span class="dd-poin">${poinNum} poin</span>` : '';
+                const platSub = p.plat ? `<small class="dd-sub mono">${esc(p.plat)}</small>` : '';
+                return `
+                    <div class="custom-dropdown-item ${isSel ? 'is-selected' : ''}" data-val="${esc(valueText)}">
+                        <span><strong>${esc(p.nama)}</strong> ${platSub}</span>
+                        <span>${poinChip}${isSel ? '<span class="dd-check">✓</span>' : ''}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        listWrap.innerHTML = html;
+        listWrap.querySelectorAll('.custom-dropdown-item').forEach(item => {
+            item.addEventListener('click', function() {
+                pilihPelanggan(this.getAttribute('data-val') || 'Umum');
+            });
+        });
+
+        dropdownEl.style.display = 'block';
+    }
+
+    window._renderDropdownPelanggan = renderList;
+
+    // Saat klik/fokus kolom "Umum": tampilkan semua pilihan dengan "Umum" tetap di paling atas + fokus kotak cari
+    inputEl.addEventListener('focus', function() {
+        const searchIn = dropdownEl.querySelector('#pel-dd-search');
+        if (searchIn) searchIn.value = '';
+        renderList('');
+    });
+    inputEl.addEventListener('click', function() {
+        const searchIn = dropdownEl.querySelector('#pel-dd-search');
+        if (searchIn) searchIn.value = '';
+        renderList('');
+    });
+    inputEl.addEventListener('input', function(e) {
+        renderList(e.target.value);
+    });
 
     document.addEventListener('click', function(e) {
-        if (!inputEl.contains(e.target) && !dropdownEl.contains(e.target)) {
+        const insideGroup = groupEl ? groupEl.contains(e.target) : (inputEl.contains(e.target) || dropdownEl.contains(e.target));
+        if (!insideGroup) {
             dropdownEl.style.display = 'none';
         }
     });

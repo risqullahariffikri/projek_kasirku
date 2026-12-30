@@ -1,11 +1,12 @@
 // js/ui.js — Screen Navigation, Toast System, Modals & Dashboard UI Helpers
 
 const TAB_SUBTITLES = {
-    dashboard: 'Analitik omzet barang, jasa servis, dan grafik penjualan',
+    dashboard: 'Analitik omzet barang, jasa servis, dan performa tim',
     penjualan: 'Pilih produk dan proses transaksi pelanggan',
     stok: 'Kelola inventaris barang, harga, dan import Excel',
     riwayat: 'Pantau omzet, filter periode, dan cetak ulang struk',
     pelanggan: 'Data pelanggan bengkel beserta nomor plat kendaraan',
+    mekanik: 'Kelola daftar mekanik dan pantau performa mekanik & kasir',
     pengaturan: 'Konfigurasi profil akun, informasi bengkel, dan pengguna'
 };
 
@@ -156,13 +157,15 @@ function setSyncStatus(isOnline, label) {
 }
 
 function updatePendingBadgeUI() {
-    const isAdmin = typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin';
+    const canManageUsers = (typeof punyaIzin === 'function')
+        ? punyaIzin('kelolaPengguna')
+        : (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'developer');
     const list = (typeof dataAkun !== 'undefined' && Array.isArray(dataAkun))
         ? dataAkun
         : (JSON.parse(localStorage.getItem('pos_users') || '[]'));
 
     const pendingCount = list.filter(u => u.status === 'pending' || u.role === 'user').length;
-    const show = isAdmin && pendingCount > 0;
+    const show = canManageUsers && pendingCount > 0;
 
     const alertBar = document.getElementById('admin-acc-alert');
     const alertText = document.getElementById('admin-acc-count-text');
@@ -283,10 +286,15 @@ function switchTab(tabId, title) {
         if (inputUsername) inputUsername.value = currentUser.username || currentUser.role;
     }
 
+    if (tabId !== 'penjualan' && typeof toggleKeranjangDrawer === 'function') {
+        toggleKeranjangDrawer(false);
+    }
+
     if (tabId === 'dashboard' && typeof renderDashboard === 'function') renderDashboard();
     if (tabId === 'riwayat' && typeof renderRiwayat === 'function') renderRiwayat();
     if (tabId === 'stok' && typeof renderStok === 'function') renderStok(document.getElementById('search-stok')?.value || '');
     if (tabId === 'pelanggan' && typeof renderPelanggan === 'function') renderPelanggan(document.getElementById('search-pelanggan')?.value || '');
+    if (tabId === 'mekanik' && typeof renderMekanik === 'function') renderMekanik(document.getElementById('search-mekanik')?.value || '');
 
     localStorage.setItem('pos_active_tab', tabId);
     if (title) {
@@ -344,6 +352,7 @@ document.addEventListener('keydown', function(e) {
         document.querySelectorAll('.modal-overlay.show').forEach(modal => modal.classList.remove('show'));
         const dropdown = document.getElementById('header-dropdown');
         if (dropdown) dropdown.style.display = 'none';
+        if (typeof toggleKeranjangDrawer === 'function') toggleKeranjangDrawer(false);
     }
 });
 
@@ -375,19 +384,50 @@ function pilihMenu(tabId, title) {
     tutupSidebar();
 }
 
-function toggleKeranjangMobile(buka) {
+function isCartDrawerActive() {
+    return window.innerWidth < 1100;
+}
+
+function toggleKeranjangDrawer(buka) {
     const panel = document.getElementById('keranjang-panel');
+    const backdrop = document.getElementById('cart-backdrop');
+    const fab = document.getElementById('cart-fab');
     if (!panel) return;
-    panel.classList.toggle('mobile-show', !!buka);
+
+    if (!isCartDrawerActive()) {
+        panel.classList.remove('drawer-open');
+        if (backdrop) backdrop.classList.remove('show');
+        if (fab) fab.classList.remove('fab-hidden');
+        return;
+    }
+
+    const shouldOpen = typeof buka === 'boolean'
+        ? buka
+        : !panel.classList.contains('drawer-open');
+
+    panel.classList.toggle('drawer-open', shouldOpen);
+    if (backdrop) backdrop.classList.toggle('show', shouldOpen);
+    if (fab) fab.classList.toggle('fab-hidden', shouldOpen);
+}
+
+function toggleKeranjangMobile(buka) {
+    toggleKeranjangDrawer(buka);
 }
 
 function toggleExpandKeranjang() {
     const container = document.querySelector('#tab-penjualan .penjualan-container');
+    const panel = document.getElementById('keranjang-panel');
     const icon = document.getElementById('expand-cart-icon');
     const btn = document.getElementById('btn-expand-cart');
-    if (!container) return;
+    if (!panel) return;
 
-    const expanded = container.classList.toggle('cart-expanded');
+    let expanded = false;
+    if (isCartDrawerActive()) {
+        expanded = panel.classList.toggle('drawer-expanded');
+    } else if (container) {
+        expanded = container.classList.toggle('cart-expanded');
+    }
+
     if (icon) {
         icon.innerHTML = expanded
             ? '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>'
@@ -401,13 +441,19 @@ function toggleExpandKeranjang() {
 window.addEventListener('resize', () => {
     if (window.innerWidth > 820) {
         tutupSidebar();
-        toggleKeranjangMobile(false);
+    }
+    if (!isCartDrawerActive()) {
+        toggleKeranjangDrawer(false);
     }
 });
 
 window.addEventListener('DOMContentLoaded', () => {
     const savedTheme = localStorage.getItem('pos_theme') || 'light';
     applyThemeMode(savedTheme);
+    // Hapus state mode drawer lama agar desktop selalu menampilkan keranjang & tombol Bayar
+    localStorage.removeItem('pos_cart_mode');
+    const container = document.querySelector('#tab-penjualan .penjualan-container');
+    if (container) container.classList.remove('cart-mode-drawer');
     updateHeaderDate();
     sinkronInfoBengkelKeUI();
 });

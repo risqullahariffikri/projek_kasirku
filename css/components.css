@@ -204,10 +204,10 @@
 /* PRODUK GRID & TILES */
 .produk-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
     overflow-y: auto;
-    padding: 2px 3px 16px 1px;
+    padding: 2px 4px 16px 1px;
     flex: 1;
     min-height: 0;
     align-content: start;
@@ -363,6 +363,27 @@
     background: var(--primary-light);
 }
 .btn-expand-cart svg { width: 14px; height: 14px; }
+
+.btn-drawer-close {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 1px solid var(--slate-200);
+    background: var(--slate-50);
+    color: var(--slate-700);
+    font-size: 17px;
+    line-height: 1;
+    cursor: pointer;
+    transition: all var(--transition);
+}
+.btn-drawer-close:hover {
+    background: var(--danger-light);
+    border-color: var(--danger-border);
+    color: var(--danger);
+}
 
 .btn-clear-cart {
     background: transparent;
@@ -709,6 +730,8 @@
 .badge-pill.amber { background: var(--amber-light); color: var(--amber); }
 .badge-pill.slate { background: var(--slate-100); color: var(--slate-600); }
 .badge-pill.danger { background: var(--danger-light); color: var(--danger); }
+.badge-pill.dev { background: rgba(124, 58, 237, 0.12); color: #6d28d9; border: 1px solid rgba(124, 58, 237, 0.28); }
+[data-theme="dark"] .badge-pill.dev { background: rgba(167, 139, 250, 0.16); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.34); }
 
 .plate-badge {
     display: inline-block;
@@ -1135,6 +1158,18 @@
 .shift-stat-tile.highlight strong { font-size: 16px; color: var(--ink); }
 
 .shift-expense-box { border: 1px solid var(--slate-200); border-radius: 8px; padding: 11px; margin-bottom: 12px; }
+.shift-expense-inputs {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+    gap: 7px;
+    margin-bottom: 8px;
+    align-items: center;
+}
+.shift-expense-inputs .form-input {
+    margin-bottom: 0 !important;
+    padding: 8px 10px;
+    font-size: 13px;
+}
 .shift-expense-row, .shift-history-row {
     display: flex;
     align-items: center;

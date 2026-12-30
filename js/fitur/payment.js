@@ -9,12 +9,30 @@ let dataPayment = JSON.parse(localStorage.getItem('pos_payment')) || {
 };
 
 let idRekeningDiedit = null;
+let modeQrisCheckout = 'auto'; // 'auto' | 'dynamic' | 'image'
+
+function safeEscPay(val) {
+    if (typeof escapeHtmlSafe === 'function') return escapeHtmlSafe(val);
+    return String(val ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function isSafeImageDataUrl(url) {
+    return typeof url === 'string' && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(url.trim());
+}
 
 function simpanPaymentKeMemori() {
-    localStorage.setItem('pos_payment', JSON.stringify(dataPayment));
+    try {
+        localStorage.setItem('pos_payment', JSON.stringify(dataPayment));
+    } catch (err) {
+        console.error('LocalStorage penuh saat simpan payment:', err);
+        showToast?.('Penyimpanan lokal penuh. Coba unggah gambar QRIS berukuran lebih kecil.', 'warning', 4500);
+    }
     if (typeof db !== 'undefined') {
         db.collection('pos_pengaturan').doc('payment').set(dataPayment)
-            .catch(err => console.error('Gagal simpan pengaturan payment:', err));
+            .catch(err => {
+                console.error('Gagal simpan pengaturan payment:', err);
+                showToast?.('Gagal sinkron ke Cloud. Pastikan ukuran gambar tidak terlalu besar.', 'error', 4500);
+            });
     }
 }
 
@@ -33,7 +51,7 @@ function loadPengaturanPayment() {
     if (elPayload) elPayload.value = dataPayment.qrisPayload || '';
 
     if (elPreviewImg) {
-        if (dataPayment.qrisImage) {
+        if (isSafeImageDataUrl(dataPayment.qrisImage)) {
             elPreviewImg.src = dataPayment.qrisImage;
             elPreviewImg.style.display = 'block';
             if (elHapusImgBtn) elHapusImgBtn.style.display = 'inline-flex';
@@ -62,13 +80,13 @@ function renderRekeningSettings() {
     list.forEach(rek => {
         tbody.innerHTML += `
             <tr>
-                <td><span class="badge-pill blue">${rek.bank}</span></td>
-                <td class="mono" style="font-weight: 700; color: var(--slate-900);">${rek.nomor}</td>
-                <td style="color: var(--slate-700);">${rek.atasNama}</td>
+                <td><span class="badge-pill blue">${safeEscPay(rek.bank)}</span></td>
+                <td class="mono" style="font-weight: 700; color: var(--slate-900);">${safeEscPay(rek.nomor)}</td>
+                <td style="color: var(--slate-700);">${safeEscPay(rek.atasNama)}</td>
                 <td>
                     <div class="action-links">
-                        <button type="button" class="action-btn edit" onclick="editRekening(${rek.id})">Edit</button>
-                        <button type="button" class="action-btn delete" onclick="hapusRekening(${rek.id})">Hapus</button>
+                        <button type="button" class="action-btn edit" onclick="editRekening(${Number(rek.id)})">Edit</button>
+                        <button type="button" class="action-btn delete" onclick="hapusRekening(${Number(rek.id)})">Hapus</button>
                     </div>
                 </td>
             </tr>
@@ -144,31 +162,86 @@ function hapusRekening(id) {
 function simpanPengaturanQris() {
     dataPayment.qrisNama = (document.getElementById('pay-qris-nama')?.value || '').trim();
     dataPayment.qrisKota = (document.getElementById('pay-qris-kota')?.value || '').trim();
-    dataPayment.qrisPayload = (document.getElementById('pay-qris-payload')?.value || '').trim();
+    dataPayment.qrisPayload = (document.getElementById('pay-qris-payload')?.value || '').replace(/\s+/g, '');
 
     simpanPaymentKeMemori();
     updatePreviewQrisSettings();
-    showToast?.('Pengaturan QR Bayar Dinamis berhasil disimpan!', 'success');
+
+    const hasValidPayload = dataPayment.qrisPayload.startsWith('000201');
+    const hasImg = isSafeImageDataUrl(dataPayment.qrisImage);
+    if (hasValidPayload) {
+        showToast?.('Pengaturan QRIS Dinamis valid berhasil disimpan!', 'success');
+    } else if (hasImg) {
+        showToast?.('Pengaturan disimpan! Gambar QRIS toko Anda akan tampil saat checkout.', 'success');
+    } else {
+        showToast?.('Pengaturan disimpan (mode QR demo). Upload gambar QRIS atau isi payload resmi.', 'info', 4200);
+    }
 }
 
-function uploadGambarQris(event) {
+function kompresGambarQris(file, maxDim = 900, quality = 0.86) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onerror = () => reject(new Error('File bukan gambar yang valid.'));
+            img.onload = function() {
+                let w = img.naturalWidth || img.width;
+                let h = img.naturalHeight || img.height;
+                if (w > maxDim || h > maxDim) {
+                    const ratio = Math.min(maxDim / w, maxDim / h);
+                    w = Math.round(w * ratio);
+                    h = Math.round(h * ratio);
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, w, h);
+                ctx.drawImage(img, 0, 0, w, h);
+
+                // JPEG 0.86 menjaga QR code tetap tajam sekaligus ringan (<150KB) untuk Firestore
+                let out = canvas.toDataURL('image/jpeg', quality);
+                if (out.length > 520000) {
+                    out = canvas.toDataURL('image/jpeg', 0.72);
+                }
+                resolve(out);
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+async function uploadGambarQris(event) {
     const file = event.target.files[0];
     if (!file) return;
 
-    if (file.size > 400 * 1024) {
+    if (!file.type || !file.type.startsWith('image/')) {
         event.target.value = '';
-        return showToast?.('Ukuran gambar QR maksimal 400 KB agar sinkronisasi Firestore lancar.', 'warning', 4500);
+        return showToast?.('Pilih file gambar (JPG, PNG, atau WebP).', 'warning');
     }
 
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        dataPayment.qrisImage = e.target.result;
+    if (file.size > 10 * 1024 * 1024) {
+        event.target.value = '';
+        return showToast?.('Ukuran file terlalu besar (maksimal 10 MB).', 'warning');
+    }
+
+    try {
+        showToast?.('Mengoptimalkan gambar QRIS...', 'info', 1800);
+        const compressed = await kompresGambarQris(file);
+        dataPayment.qrisImage = compressed;
         simpanPaymentKeMemori();
         loadPengaturanPayment();
-        showToast?.('Gambar QRIS berhasil diunggah!', 'success');
-    };
-    reader.readAsDataURL(file);
-    event.target.value = '';
+        const kb = Math.round((compressed.length * 0.75) / 1024);
+        showToast?.(`Gambar QRIS berhasil diunggah (~${kb} KB) & siap dipakai saat pembayaran!`, 'success', 4200);
+    } catch (err) {
+        console.error('Upload QRIS error:', err);
+        showToast?.(err.message || 'Gagal mengunggah gambar QRIS.', 'error');
+    } finally {
+        event.target.value = '';
+    }
 }
 
 function hapusGambarQris() {
@@ -195,7 +268,7 @@ function crc16Ccitt(str) {
 
 // Ubah QRIS statis (tag 010211) menjadi QRIS dinamis (010212) dengan nominal otomatis (tag 54)
 function buildDynamicQrisPayload(basePayload, amount) {
-    const raw = String(basePayload || '').trim();
+    const raw = String(basePayload || '').replace(/\s+/g, '');
     const nominal = Math.max(0, Math.round(Number(amount) || 0));
 
     if (raw.startsWith('000201')) {
@@ -255,16 +328,72 @@ function buildDynamicQrisPayload(basePayload, amount) {
     return { payload: infoText, isOfficialQris: false };
 }
 
-function renderQrBayar(targetId, amount, size = 180) {
+function setModeQrisCheckout(mode = 'auto') {
+    modeQrisCheckout = mode;
+    const amt = typeof totalBelanja !== 'undefined' ? totalBelanja : 0;
+    const res = renderQrBayar('checkout-qris-container', amt, 210, mode);
+    updateQrisCheckoutHint(res, amt);
+}
+
+function updateQrisCheckoutHint(res, amount = 0) {
+    const hint = document.getElementById('checkout-qris-hint');
+    const switchWrap = document.getElementById('checkout-qris-mode-switch');
+    const btnDyn = document.getElementById('btn-qris-mode-dynamic');
+    const btnImg = document.getElementById('btn-qris-mode-image');
+
+    const hasOfficial = Boolean(dataPayment.qrisPayload && String(dataPayment.qrisPayload).replace(/\s+/g, '').startsWith('000201'));
+    const hasImg = isSafeImageDataUrl(dataPayment.qrisImage);
+
+    if (switchWrap) {
+        switchWrap.style.display = (hasOfficial && hasImg) ? 'grid' : 'none';
+    }
+    if (btnDyn) btnDyn.classList.toggle('active', !res.usedImage);
+    if (btnImg) btnImg.classList.toggle('active', !!res.usedImage);
+
+    if (hint) {
+        if (res.isOfficialQris) {
+            hint.innerHTML = 'QRIS Dinamis aktif — pelanggan scan dan nominal <strong>otomatis terisi</strong>.';
+        } else if (res.usedImage) {
+            hint.innerHTML = `QRIS toko Anda — minta pelanggan scan lalu masukkan nominal <strong>Rp ${Number(amount).toLocaleString('id-ID')}</strong>. <span style="color:var(--primary); cursor:pointer; font-weight:600;" onclick="bukaZoomQris()">Perbesar QR</span>`;
+        } else {
+            hint.innerHTML = 'Mode QR Demo Informatif. Upload foto QRIS Anda di <strong>Pengaturan → Non-Tunai &amp; QR</strong>.';
+        }
+    }
+}
+
+function bukaZoomQris() {
+    if (!isSafeImageDataUrl(dataPayment.qrisImage)) return;
+    const modal = document.getElementById('modal-qris-zoom');
+    const img = document.getElementById('zoom-qris-img');
+    const amtEl = document.getElementById('zoom-qris-amount');
+    const merEl = document.getElementById('zoom-qris-merchant');
+    if (img) img.src = dataPayment.qrisImage;
+    if (amtEl) amtEl.textContent = 'Rp ' + Number(typeof totalBelanja !== 'undefined' ? totalBelanja : 0).toLocaleString('id-ID');
+    if (merEl) merEl.textContent = dataPayment.qrisNama || 'QRIS Pembayaran';
+    modal?.classList.add('show');
+}
+
+function tutupZoomQris() {
+    document.getElementById('modal-qris-zoom')?.classList.remove('show');
+}
+
+function renderQrBayar(targetId, amount, size = 180, preferredMode = 'auto') {
     const container = document.getElementById(targetId);
-    if (!container) return { isOfficialQris: false };
+    if (!container) return { isOfficialQris: false, usedImage: false };
     container.innerHTML = '';
 
     const { payload, isOfficialQris } = buildDynamicQrisPayload(dataPayment.qrisPayload, amount);
+    const hasImg = isSafeImageDataUrl(dataPayment.qrisImage);
 
-    // Jika tidak ada raw QRIS string tapi user upload gambar QRIS statis
-    if (!isOfficialQris && dataPayment.qrisImage && targetId !== 'pay-qris-live-preview') {
-        container.innerHTML = `<img src="${dataPayment.qrisImage}" alt="QRIS Pembayaran" style="width:${size}px; height:${size}px; object-fit:contain; border-radius:10px; border:1px solid #e2e8f0; background:#fff; padding:6px;">`;
+    // Tampilkan gambar QRIS yang diunggah user:
+    // - saat mode dipilih 'image'
+    // - ATAU saat payload resmi belum diisi (otomatis di Settings preview maupun Checkout!)
+    const shouldShowImage = hasImg && (preferredMode === 'image' || (!isOfficialQris && preferredMode !== 'dynamic'));
+
+    if (shouldShowImage) {
+        const clickable = targetId === 'checkout-qris-container' ? 'cursor:pointer;' : '';
+        const onclickAttr = targetId === 'checkout-qris-container' ? 'onclick="bukaZoomQris()" title="Ketuk untuk memperbesar QRIS"' : '';
+        container.innerHTML = `<img src="${dataPayment.qrisImage}" ${onclickAttr} alt="QRIS Toko" style="width:100%; max-width:${size}px; max-height:${Math.round(size * 1.25)}px; object-fit:contain; border-radius:8px; background:#fff; display:block; ${clickable}">`;
         return { isOfficialQris: false, usedImage: true };
     }
 
@@ -285,15 +414,28 @@ function renderQrBayar(targetId, amount, size = 180) {
 }
 
 function updatePreviewQrisSettings() {
-    const res = renderQrBayar('pay-qris-live-preview', 50000, 148);
+    const res = renderQrBayar('pay-qris-live-preview', 50000, 168);
     const badge = document.getElementById('pay-qris-mode-badge');
+    const caption = document.getElementById('pay-qris-preview-caption');
     if (badge) {
         if (res.isOfficialQris) {
             badge.className = 'badge-pill emerald';
-            badge.textContent = 'QRIS EMV Dinamis Valid';
+            badge.textContent = 'QRIS Dinamis Valid';
+        } else if (res.usedImage) {
+            badge.className = 'badge-pill emerald';
+            badge.textContent = 'Gambar QRIS Toko Aktif';
         } else {
             badge.className = 'badge-pill amber';
             badge.textContent = 'Mode QR Demo Informatif';
+        }
+    }
+    if (caption) {
+        if (res.isOfficialQris) {
+            caption.innerHTML = 'Simulasi QR dinamis untuk tagihan<br><strong style="color:var(--ink); font-size:14px;">Rp 50.000</strong>';
+        } else if (res.usedImage) {
+            caption.innerHTML = 'QRIS toko Anda yang akan tampil saat pelanggan membayar.';
+        } else {
+            caption.innerHTML = 'Upload foto QRIS toko Anda atau isi payload resmi di sebelah kiri.';
         }
     }
 }
@@ -308,18 +450,24 @@ function renderRekeningCheckout(targetId) {
         return;
     }
 
-    container.innerHTML = list.map(rek => `
+    container.innerHTML = list.map((rek, idx) => `
         <div class="bank-transfer-row">
             <div>
                 <div style="display:flex; align-items:center; gap:7px; margin-bottom:2px;">
-                    <span class="badge-pill blue" style="padding:2px 8px; font-size:10.5px;">${rek.bank}</span>
-                    <strong class="mono" style="font-size:13.5px; color:var(--slate-900);">${rek.nomor}</strong>
+                    <span class="badge-pill blue" style="padding:2px 8px; font-size:10.5px;">${safeEscPay(rek.bank)}</span>
+                    <strong class="mono" style="font-size:13.5px; color:var(--slate-900);">${safeEscPay(rek.nomor)}</strong>
                 </div>
-                <small style="color:var(--slate-500); font-size:11.5px;">a.n. ${rek.atasNama}</small>
+                <small style="color:var(--slate-500); font-size:11.5px;">a.n. ${safeEscPay(rek.atasNama)}</small>
             </div>
-            <button type="button" class="btn-copy-mini" onclick="salinTeks('${rek.nomor}', 'No. rekening ${rek.bank}')">Salin</button>
+            <button type="button" class="btn-copy-mini" data-rek-idx="${idx}" onclick="salinRekeningByIdx(${idx})">Salin</button>
         </div>
     `).join('');
+}
+
+function salinRekeningByIdx(idx) {
+    const rek = (dataPayment.rekening || [])[idx];
+    if (!rek) return;
+    salinTeks(String(rek.nomor || ''), `No. rekening ${rek.bank}`);
 }
 
 function salinTeks(teks, label = 'Teks') {

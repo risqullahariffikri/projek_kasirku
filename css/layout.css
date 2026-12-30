@@ -407,42 +407,165 @@
 .kpi-sub.blue { color: var(--primary); }
 .kpi-sub.violet { color: var(--teal); }
 
-/* LAYOUT PENJUALAN */
+/* LAYOUT PENJUALAN — Split di Desktop (>=1100px), Floating Drawer di Tablet/HP (<1100px) */
 .penjualan-container {
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(380px, 1fr);
+    grid-template-columns: minmax(0, 1fr) 410px;
     gap: 16px;
+    width: 100%;
     height: 100%;
     min-height: 0;
     transition: grid-template-columns 0.2s ease;
 }
 
-/* Mode Perbesar Keranjang (1-klik untuk transaksi banyak item) */
 .penjualan-container.cart-expanded {
-    grid-template-columns: minmax(0, 0.95fr) minmax(460px, 1.35fr);
+    grid-template-columns: minmax(0, 1fr) 540px;
 }
 
 .katalog-section {
     display: flex;
     flex-direction: column;
+    width: 100%;
+    height: 100%;
     min-height: 0;
     min-width: 0;
 }
 
+/* Backdrop gelap halus saat drawer keranjang digeser masuk (khusus Tablet/HP) */
+.cart-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.38);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    z-index: 1450;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.26s ease, visibility 0.26s ease;
+}
+.cart-backdrop.show {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+/* Default Desktop (>=1100px): Keranjang & tombol Bayar SELALU tampil di kanan (Split) */
 .keranjang-section {
+    position: static;
+    width: auto;
+    height: 100%;
+    max-height: 100%;
     background: var(--white);
     border: 1px solid var(--slate-200);
     border-radius: var(--radius-lg);
-    padding: 14px 16px;
+    padding: 15px 16px;
     display: flex;
     flex-direction: column;
     min-height: 0;
-    height: 100%;
-    max-height: calc(100dvh - 96px);
     overflow-y: auto;
-    position: sticky;
-    top: 0;
     box-shadow: var(--shadow-xs);
+    transform: none;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+/* Tombol Bulat Melayang Icon Keranjang (FAB) — hanya aktif di Tablet/HP (<1100px) */
+.cart-fab {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    background: var(--primary);
+    color: #ffffff;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 950;
+    box-shadow: 0 10px 26px rgba(37, 99, 235, 0.38), 0 2px 6px rgba(15, 23, 42, 0.18);
+    transition:
+        transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.16s ease,
+        opacity 0.2s ease,
+        box-shadow 0.2s ease;
+}
+.cart-fab:hover {
+    background: var(--primary-hover);
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 14px 32px rgba(37, 99, 235, 0.45), 0 4px 10px rgba(15, 23, 42, 0.2);
+}
+.cart-fab:active {
+    transform: scale(0.95);
+}
+.cart-fab.fab-hidden {
+    opacity: 0;
+    transform: scale(0.7);
+    pointer-events: none;
+}
+.cart-fab.fab-pop {
+    animation: cartFabPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes cartFabPop {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.18); }
+    100% { transform: scale(1); }
+}
+.cart-fab svg {
+    width: 24px;
+    height: 24px;
+}
+
+.cart-fab-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 23px;
+    height: 23px;
+    padding: 0 6px;
+    border-radius: var(--radius-full);
+    background: #dc2626;
+    color: #ffffff;
+    border: 2px solid var(--white);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+}
+.cart-fab-badge.is-zero {
+    background: var(--slate-600);
+}
+
+/* Tooltip kecil nominal total saat hover di desktop */
+.cart-fab-tooltip {
+    position: absolute;
+    right: 70px;
+    top: 50%;
+    transform: translateY(-50%) translateX(6px);
+    background: #0f172a;
+    color: #ffffff;
+    padding: 6px 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: var(--shadow-md);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.cart-fab:hover .cart-fab-tooltip {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
 }
 
 /* LAYOUT PENGATURAN */
