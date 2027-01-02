@@ -1,3 +1,5 @@
+> **Keamanan:** ikuti `PANDUAN_KEAMANAN.md`. Bagian lama tentang PIN darurat dan akun bawaan sudah tidak berlaku.
+
 # Panduan Deploy & Go-Online Kasirku (Firebase)
 
 Seluruh file konfigurasi produksi sudah disiapkan di folder projek ini:

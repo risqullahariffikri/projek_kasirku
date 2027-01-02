@@ -76,7 +76,6 @@ function switchSetTab(tabId) {
     if (tabId === 'payment' && typeof loadPengaturanPayment === 'function') loadPengaturanPayment();
     if (tabId === 'struk') {
         loadPengaturanPos();
-        if (typeof loadPengaturanEmailOtp === 'function') loadPengaturanEmailOtp();
     }
     if (tabId === 'pengguna') renderPengguna();
 }
@@ -91,61 +90,24 @@ let dataToko = JSON.parse(localStorage.getItem('pos_toko')) || {
     maps: ""
 };
 
-function simpanPengaturanProfil() {
+async function simpanPengaturanProfil() {
     const namaBaru = document.getElementById('ganti-nama').value.trim();
-    const emailBaru = (document.getElementById('ganti-email')?.value || '').trim().toLowerCase();
-    const usernameBaru = document.getElementById('ganti-username').value.trim();
+    const usernameBaru = document.getElementById('ganti-username').value.trim().toLowerCase();
     const passwordBaru = document.getElementById('ganti-password').value;
+    const user = firebase.auth().currentUser;
 
-    if (!namaBaru || !usernameBaru) {
-        return showToast?.('Nama Profil dan Username tidak boleh kosong!', 'warning');
-    }
+    if (!user) return showToast?.('Sesi login tidak valid, silakan login ulang.', 'error');
+    if (!namaBaru || !usernameBaru) return showToast?.('Nama Profil dan Username tidak boleh kosong!', 'warning');
+    if (passwordBaru && passwordBaru.length < 6) return showToast?.('Password minimal 6 karakter.', 'warning');
 
-    if (emailBaru && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailBaru)) {
-        return showToast?.('Format email pemulihan tidak valid!', 'warning');
-    }
-
-    let sesiSaatIni = JSON.parse(localStorage.getItem('pos_user'));
-    if (!sesiSaatIni) return showToast?.('Sesi login tidak valid, silakan login ulang.', 'error');
-
-    const indexAkun = dataAkun.findIndex(u => u.username === sesiSaatIni.username);
-
-    if (indexAkun !== -1) {
-        if (usernameBaru !== sesiSaatIni.username && dataAkun.some(u => u.username === usernameBaru)) {
-            return showToast?.('Username sudah dipakai akun lain!', 'warning');
-        }
-
-        if (emailBaru && dataAkun.some((u, i) => i !== indexAkun && u.email && String(u.email).toLowerCase() === emailBaru)) {
-            return showToast?.('Email sudah dipakai akun lain!', 'warning');
-        }
-
-        dataAkun[indexAkun].name = namaBaru;
-        dataAkun[indexAkun].email = emailBaru;
-        dataAkun[indexAkun].username = usernameBaru;
-        if (passwordBaru !== '') {
-            dataAkun[indexAkun].password = passwordBaru;
-        }
-
-        localStorage.setItem('pos_users', JSON.stringify(dataAkun));
-        if (typeof simpanDokumenFirestore === 'function') {
-            simpanDokumenFirestore('pos_users', dataAkun[indexAkun]);
-        }
-
-        sesiSaatIni.name = namaBaru;
-        sesiSaatIni.email = emailBaru;
-        sesiSaatIni.username = usernameBaru;
-        localStorage.setItem('pos_user', JSON.stringify(sesiSaatIni));
-        if (typeof currentUser !== 'undefined' && currentUser) {
-            currentUser.name = namaBaru;
-            currentUser.email = emailBaru;
-            currentUser.username = usernameBaru;
-        }
-        if (typeof updateUserIdentityUI === 'function') updateUserIdentityUI();
-
+    try {
+        await db.collection('pos_users').doc(user.uid).update({ name: namaBaru, username: usernameBaru });
+        if (passwordBaru) await user.updatePassword(passwordBaru);
         document.getElementById('ganti-password').value = '';
-        if (typeof showToast === 'function') showToast('Profil, email, dan password berhasil diperbarui!', 'success');
-    } else {
-        if (typeof showToast === 'function') showToast('Data akun asal tidak ditemukan.', 'error');
+        showToast?.('Profil berhasil diperbarui!', 'success');
+    } catch (err) {
+        console.error('Gagal simpan profil:', err);
+        showToast?.(pesanErrorAuth(err), 'error', 5000);
     }
 }
 
@@ -186,14 +148,7 @@ function simpanPengaturanBengkel() {
     if (typeof showToast === 'function') showToast('Informasi bengkel berhasil disimpan!', 'success');
 }
 
-function getDefaultAkun() {
-    return [
-        { id: 1, name: 'Admin Utama', username: 'admin', password: '123', role: 'admin', status: 'approved' },
-        { id: 2, name: 'Kasir 1', username: 'kasir', password: '456', role: 'kasir', status: 'approved' }
-    ];
-}
-
-let dataAkun = JSON.parse(localStorage.getItem('pos_users')) || getDefaultAkun();
+let dataAkun = [];
 
 function isAkunPending(akun) {
     return akun.status === 'pending' || akun.role === 'user';
@@ -202,7 +157,7 @@ function isAkunPending(akun) {
 // Proteksi Admin Utama agar tidak terhapus / diturunkan aksesnya secara tidak sengaja
 function isAdminUtama(akun) {
     if (!akun) return false;
-    return akun.protected === true || Number(akun.id) === 1 || String(akun.username || '').toLowerCase() === 'admin';
+    return akun.protected === true;
 }
 
 function setFilterPengguna(filter = 'semua') {
@@ -214,7 +169,6 @@ function setFilterPengguna(filter = 'semua') {
 }
 
 function simpanAkunKeMemori() {
-    localStorage.setItem('pos_users', JSON.stringify(dataAkun));
     if (typeof updatePendingBadgeUI === 'function') updatePendingBadgeUI();
 }
 
@@ -288,17 +242,17 @@ function renderPengguna(keyword = '') {
             const izinChips = pending ? '' : getLabelBadgeIzin(akun);
 
             const accButtons = pending ? `
-                <button type="button" class="action-btn approve" onclick="accPengguna(${akun.id}, 'kasir')" title="Setujui sebagai Kasir">ACC Kasir</button>
-                <button type="button" class="action-btn edit" onclick="accPengguna(${akun.id}, 'admin')" title="Setujui sebagai Admin">ACC Admin</button>
+                <button type="button" class="action-btn approve" onclick="accPengguna('${akun.id}', 'kasir')" title="Setujui sebagai Kasir">ACC Kasir</button>
+                <button type="button" class="action-btn edit" onclick="accPengguna('${akun.id}', 'admin')" title="Setujui sebagai Admin">ACC Admin</button>
             ` : `
-                <button type="button" class="action-btn edit" onclick="bukaFormEditPengguna(${akun.id})">Edit</button>
+                <button type="button" class="action-btn edit" onclick="bukaFormEditPengguna('${akun.id}')">Edit</button>
             `;
 
             const deleteBtn = protectedAdmin
                 ? `<span style="font-size: 11.5px; font-weight: 600; color: var(--slate-400); padding: 0 6px;" title="Admin Utama dilindungi agar tidak terhapus">Dilindungi</span>`
                 : (pending
-                    ? `<button type="button" class="action-btn delete" onclick="hapusPengguna(${akun.id})">Tolak</button>`
-                    : `<button type="button" class="action-btn delete" onclick="hapusPengguna(${akun.id})">Hapus</button>`);
+                    ? `<button type="button" class="action-btn delete" onclick="hapusPengguna('${akun.id}')">Tolak</button>`
+                    : `<button type="button" class="action-btn delete" onclick="hapusPengguna('${akun.id}')">Hapus</button>`);
 
             tbody.innerHTML += `
                 <tr>
@@ -326,6 +280,7 @@ function renderPengguna(keyword = '') {
 
 function bukaFormPengguna() {
     idPenggunaDiedit = null;
+    kunciEmailPassword(false);
     document.getElementById('modal-user-nama').value = '';
     document.getElementById('modal-user-username').value = '';
     const emailEl = document.getElementById('modal-user-email');
@@ -358,11 +313,12 @@ function bukaFormEditPengguna(id) {
     if (!akun) return;
 
     idPenggunaDiedit = akun.id;
+    kunciEmailPassword(true);
     document.getElementById('modal-user-nama').value = akun.name;
     document.getElementById('modal-user-username').value = akun.username;
     const emailEl = document.getElementById('modal-user-email');
     if (emailEl) emailEl.value = akun.email || '';
-    document.getElementById('modal-user-password').value = akun.password;
+    document.getElementById('modal-user-password').value = '';
     document.getElementById('modal-user-role').value = akun.role || 'kasir';
     const statusEl = document.getElementById('modal-user-status');
     if (statusEl) statusEl.value = isAkunPending(akun) ? 'pending' : 'approved';
@@ -393,7 +349,7 @@ function tutupFormPengguna() {
     idPenggunaDiedit = null;
 }
 
-function tambahPenggunaBaru() {
+async function tambahPenggunaBaru() {
     if (!cekIzinPengaturan('kelolaPengguna')) {
         return showToast?.('Anda tidak memiliki izin mengelola akun pengguna.', 'warning');
     }
@@ -439,8 +395,8 @@ function tambahPenggunaBaru() {
                 }
                 : { resetData: false, kelolaPengguna: false, backupData: false, kelolaEmailOtp: false, lihatHargaModal: false }));
 
-    if (!name || !username || !password) {
-        return showToast?.('Semua kolom wajib diisi!', 'warning');
+    if (!name || !username || (idPenggunaDiedit === null && (!email || password.length < 6))) {
+        return showToast?.('Isi nama, username, email, dan password (minimal 6 karakter).', 'warning');
     }
 
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -473,26 +429,11 @@ function tambahPenggunaBaru() {
 
             const izinFinal = isAdminUtama(akunLama)
                 ? { resetData: true, kelolaPengguna: true, backupData: true, kelolaEmailOtp: true, lihatHargaModal: true }
-                : (isCallerDev ? izinForm : (akunLama.izin || izinForm));
+                : (isCallerDev ? izinForm : akunLama.izin);
 
-            dataAkun[index] = { ...akunLama, id: idPenggunaDiedit, name, username, email, password, role, status, izin: izinFinal };
+            dataAkun[index] = { ...akunLama, name, username, role, status };
+            if (izinFinal) dataAkun[index].izin = izinFinal;
             akunTarget = dataAkun[index];
-
-            let sesiSaatIni = JSON.parse(localStorage.getItem('pos_user'));
-            if (sesiSaatIni && sesiSaatIni.username === usernameLama) {
-                sesiSaatIni = { role, status, name, username, email, izin: izinFinal };
-                localStorage.setItem('pos_user', JSON.stringify(sesiSaatIni));
-                if (typeof currentUser !== 'undefined' && currentUser) {
-                    currentUser.name = name;
-                    currentUser.username = username;
-                    currentUser.email = email;
-                    currentUser.role = role;
-                    currentUser.status = status;
-                    currentUser.izin = izinFinal;
-                }
-                if (typeof updateUserIdentityUI === 'function') updateUserIdentityUI();
-                if (typeof aturHakAkses === 'function') aturHakAkses();
-            }
 
             if (typeof showToast === 'function') showToast('Data & hak akses pengguna berhasil diperbarui!', 'success');
         }
@@ -503,17 +444,40 @@ function tambahPenggunaBaru() {
         if (email && dataAkun.some(u => u.email && String(u.email).toLowerCase() === email)) {
             return showToast?.('Email sudah dipakai akun lain!', 'warning');
         }
-        akunTarget = { id: Date.now(), name, username, email, password, role, status, izin: izinForm };
-        dataAkun.push(akunTarget);
-        if (typeof showToast === 'function') showToast('Akun pengguna berhasil ditambahkan!', 'success');
+        try {
+            await buatAkunLogin({ name, username, email, password, role, status, izin: izinForm });
+            showToast?.('Akun pengguna berhasil ditambahkan!', 'success');
+            tutupFormPengguna();
+        } catch (err) {
+            console.error('Gagal membuat akun:', err);
+            showToast?.(pesanErrorAuth(err), 'error', 5000);
+        }
+        return;
     }
 
     simpanAkunKeMemori();
-    if (typeof simpanDokumenFirestore === 'function' && akunTarget) {
+    if (akunTarget) {
         simpanDokumenFirestore('pos_users', akunTarget);
     }
     tutupFormPengguna();
     renderPengguna();
+}
+
+// Buat akun lewat koneksi Firebase kedua supaya sesi admin tidak ikut berganti
+async function buatAkunLogin({ name, username, email, password, role, status, izin }) {
+    const app2 = firebase.apps.find(a => a.name === 'pembuat-akun')
+        || firebase.initializeApp(firebaseConfig, 'pembuat-akun');
+    const auth2 = app2.auth();
+    await auth2.setPersistence(firebase.auth.Auth.Persistence.NONE);
+    const cred = await auth2.createUserWithEmailAndPassword(email, password);
+    const uid = cred.user.uid;
+    const profil = { id: uid, uid, name, username, email, role: 'user', status: 'pending', protected: false, createdAt: new Date().toISOString() };
+    await app2.firestore().collection('pos_users').doc(uid).set(profil);
+    await auth2.signOut();
+
+    const akses = { role, status };
+    if (isDeveloperAktif()) akses.izin = izin;
+    await db.collection('pos_users').doc(uid).update(akses);
 }
 
 document.getElementById('search-pengguna')?.addEventListener('input', function(e) {
@@ -527,6 +491,17 @@ function togglePasswordVisibility() {
     } else {
         const inputPass = document.getElementById('modal-user-password');
         if (inputPass) inputPass.type = inputPass.type === 'password' ? 'text' : 'password';
+    }
+}
+
+// Email & password akun yang sudah ada hanya bisa diganti oleh pemiliknya
+function kunciEmailPassword(terkunci) {
+    const email = document.getElementById('modal-user-email');
+    const pass = document.getElementById('modal-user-password');
+    if (email) email.readOnly = terkunci;
+    if (pass) {
+        pass.disabled = terkunci;
+        pass.placeholder = terkunci ? 'Hanya bisa diganti pemiliknya' : 'Minimal 6 karakter';
     }
 }
 
@@ -555,7 +530,7 @@ function hapusPengguna(id) {
         return showToast?.('Tidak dapat menghapus akun yang sedang digunakan!', 'warning');
     }
 
-    tampilkanKonfirmasi("Yakin ingin menghapus akun pengguna ini?", function() {
+    tampilkanKonfirmasi("Yakin ingin menghapus akses akun ini?", function() {
         dataAkun = dataAkun.filter(u => u.id !== id);
         simpanAkunKeMemori();
         if (typeof hapusDokumenFirestore === 'function') {
@@ -1015,7 +990,7 @@ function importBackupJSON(event) {
     const reader = new FileReader();
     reader.onload = function(e) {
         try {
-            const parsed = JSON.parse(e.target.result);
+            const parsed = bersihkanData(JSON.parse(e.target.result));
             if (Array.isArray(parsed.pos_stok)) {
                 dataStok = parsed.pos_stok;
                 localStorage.setItem('pos_stok', JSON.stringify(dataStok));
@@ -1091,132 +1066,23 @@ function importBackupJSON(event) {
 // ==========================================
 // 7. FACTORY RESET SEMUA DATA (DENGAN PERINGATAN & OTP EMAIL)
 // ==========================================
-let factoryResetOtpSession = null;
-
-function getAdminEmailUntukReset() {
-    if (typeof currentUser !== 'undefined' && currentUser && currentUser.email) {
-        return String(currentUser.email).trim().toLowerCase();
-    }
-    const devAcc = (Array.isArray(dataAkun) ? dataAkun : []).find(u => isAdminUtama(u) || u.role === 'developer' || u.role === 'admin');
-    return devAcc && devAcc.email ? String(devAcc.email).trim().toLowerCase() : '';
-}
-
 function bukaModalFactoryReset() {
     if (!cekIzinPengaturan('resetData')) {
         return showToast?.('Akun Anda tidak diizinkan melakukan Reset Semua Data. Hubungi Development.', 'warning', 4500);
     }
-    factoryResetOtpSession = null;
-    const step1 = document.getElementById('factory-reset-step-1');
-    const step2 = document.getElementById('factory-reset-step-2');
-    const emailLabel = document.getElementById('fr-admin-email-label');
-    const noEmailWarn = document.getElementById('fr-no-email-warn');
-    const sendBtn = document.getElementById('btn-fr-send-otp');
     const chk = document.getElementById('fr-confirm-check');
-
-    if (step1) step1.style.display = 'block';
-    if (step2) step2.style.display = 'none';
     if (chk) chk.checked = false;
+    ['fr-password', 'fr-word-confirm'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
     document.getElementById('fr-otp-alert')?.classList.remove('show');
-
-    const adminEmail = getAdminEmailUntukReset();
-    if (emailLabel) emailLabel.textContent = adminEmail || 'Belum diisi';
-    if (noEmailWarn) noEmailWarn.classList.toggle('show', !adminEmail);
-    if (sendBtn) sendBtn.disabled = !adminEmail;
 
     document.getElementById('modal-factory-reset')?.classList.add('show');
 }
 
 function tutupModalFactoryReset() {
     document.getElementById('modal-factory-reset')?.classList.remove('show');
-    factoryResetOtpSession = null;
-}
-
-let frOtpCooldownUntil = 0;
-
-async function kirimOtpFactoryReset() {
-    if (Date.now() < frOtpCooldownUntil) {
-        const sisa = Math.ceil((frOtpCooldownUntil - Date.now()) / 1000);
-        return showToast?.(`Tunggu ${sisa} detik sebelum mengirim ulang OTP reset.`, 'warning');
-    }
-
-    const adminEmail = getAdminEmailUntukReset();
-    if (!adminEmail) {
-        return showToast?.('Isi email pemulihan Anda terlebih dahulu di Pengaturan → Profil Akun.', 'warning', 4500);
-    }
-
-    const chk = document.getElementById('fr-confirm-check');
-    if (!chk || !chk.checked) {
-        return showToast?.('Centang kotak konfirmasi peringatan terlebih dahulu.', 'warning');
-    }
-
-    const btn = document.getElementById('btn-fr-send-otp');
-    const oldText = btn ? btn.textContent : '';
-    if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Mengirim OTP...';
-    }
-
-    const kode = String(Math.floor(100000 + Math.random() * 900000));
-    let hasilKirim = { sent: false, mode: 'demo' };
-    if (typeof kirimEmailOtpAsli === 'function') {
-        hasilKirim = await kirimEmailOtpAsli({
-            toEmail: adminEmail,
-            toName: (typeof currentUser !== 'undefined' && currentUser?.name) ? currentUser.name : 'Admin Utama',
-            otpCode: kode,
-            purpose: 'Konfirmasi Reset Semua Data Kasirku'
-        });
-    }
-
-    if (btn) {
-        btn.disabled = false;
-        btn.textContent = oldText || 'Kirim Kode OTP';
-    }
-
-    if (hasilKirim.mode === 'error') {
-        return showToast?.(`Gagal mengirim email OTP reset: ${hasilKirim.error}`, 'error', 6000);
-    }
-
-    factoryResetOtpSession = {
-        email: adminEmail,
-        code: kode,
-        expiresAt: Date.now() + 5 * 60 * 1000
-    };
-    frOtpCooldownUntil = Date.now() + 60 * 1000;
-
-    const demoBox = document.getElementById('fr-otp-demo-box');
-    const realBox = document.getElementById('fr-otp-real-box');
-    const elCode = document.getElementById('fr-otp-demo-code');
-    const elTarget = document.getElementById('fr-otp-target-email');
-    const elRealTarget = document.getElementById('fr-otp-real-target-email');
-
-    if (elTarget) elTarget.textContent = adminEmail;
-    if (elRealTarget) elRealTarget.textContent = adminEmail;
-
-    if (hasilKirim.sent) {
-        if (demoBox) demoBox.classList.remove('show');
-        if (realBox) realBox.classList.add('show');
-        if (elCode) elCode.textContent = '••••••';
-    } else {
-        if (elCode) elCode.textContent = kode;
-        if (demoBox) demoBox.classList.add('show');
-        if (realBox) realBox.classList.remove('show');
-    }
-
-    const otpIn = document.getElementById('fr-otp-input');
-    const wordIn = document.getElementById('fr-word-confirm');
-    if (otpIn) otpIn.value = '';
-    if (wordIn) wordIn.value = '';
-    document.getElementById('fr-otp-alert')?.classList.remove('show');
-
-    document.getElementById('factory-reset-step-1').style.display = 'none';
-    document.getElementById('factory-reset-step-2').style.display = 'block';
-    showToast?.(
-        hasilKirim.sent
-            ? `Kode OTP reset telah dikirim ke ${adminEmail}. Cek Inbox/Spam.`
-            : `Kode OTP simulasi dibuat untuk ${adminEmail} (aktifkan EmailJS di Pengaturan untuk kirim asli).`,
-        hasilKirim.sent ? 'success' : 'info',
-        5000
-    );
 }
 
 async function hapusSemuaDokumenKoleksi(namaKoleksi) {
@@ -1247,21 +1113,17 @@ async function eksekusiFactoryReset() {
     };
     if (alertBox) alertBox.classList.remove('show');
 
-    if (!factoryResetOtpSession) {
-        return showErr('Sesi OTP tidak ditemukan. Ulangi langkah kirim OTP.');
-    }
-    if (Date.now() > factoryResetOtpSession.expiresAt) {
-        return showErr('Kode OTP sudah kedaluwarsa (5 menit). Silakan kirim ulang.');
-    }
-
-    const inputOtp = (document.getElementById('fr-otp-input')?.value || '').trim();
+    const user = firebase.auth().currentUser;
+    const password = document.getElementById('fr-password')?.value || '';
     const word = (document.getElementById('fr-word-confirm')?.value || '').trim().toUpperCase();
 
-    if (inputOtp !== factoryResetOtpSession.code) {
-        return showErr('Kode OTP 6 digit tidak sesuai.');
-    }
-    if (word !== 'RESET') {
-        return showErr('Ketik kata RESET dengan huruf kapital untuk mengonfirmasi.');
+    if (!cekIzinPengaturan('resetData') || !user) return showErr('Akun ini tidak diizinkan.');
+    if (!document.getElementById('fr-confirm-check')?.checked) return showErr('Centang kotak konfirmasi dulu.');
+    if (word !== 'RESET') return showErr('Ketik kata RESET dengan huruf kapital untuk mengonfirmasi.');
+    try {
+        await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, password));
+    } catch (err) {
+        return showErr(pesanErrorAuth(err));
     }
 
     // 1. Kosongkan seluruh data operasional lokal & reset ke setelan awal

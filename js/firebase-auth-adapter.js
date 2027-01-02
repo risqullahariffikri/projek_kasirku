@@ -1,227 +1,181 @@
 // js/firebase-auth-adapter.js
-// Adapter opsional untuk beralih ke Firebase Authentication asli (password ter-hash aman & reset via Gmail).
-// Cara mengaktifkan:
-//   1. Buka Firebase Console -> Authentication -> Sign-in method -> Aktifkan "Email/Password".
-//   2. Ubah window.FIREBASE_AUTH_ENABLED = true di js/firebase-config.js.
-//   3. Deploy firestore.rules untuk mengunci database berdasarkan role & UID.
+// Login, daftar, reset password, dan sesi memakai Firebase Authentication.
+// Password tidak pernah disimpan di Firestore maupun di browser.
 
-(function initFirebaseAuthAdapter() {
-    if (typeof firebase === 'undefined' || !firebase.auth) return;
+const fbAuth = firebase.auth();
 
-    const fbAuth = firebase.auth();
+function pesanErrorAuth(err) {
+    switch (err?.code) {
+        case 'auth/invalid-email': return 'Format email tidak valid.';
+        case 'auth/user-not-found':
+        case 'auth/wrong-password':
+        case 'auth/invalid-credential': return 'Email atau password salah.';
+        case 'auth/email-already-in-use': return 'Email ini sudah terdaftar. Silakan masuk.';
+        case 'auth/weak-password': return 'Password minimal 6 karakter.';
+        case 'auth/too-many-requests': return 'Terlalu banyak percobaan. Tunggu beberapa saat lalu coba lagi.';
+        case 'auth/network-request-failed': return 'Koneksi internet terputus.';
+        case 'auth/requires-recent-login': return 'Demi keamanan, keluar lalu masuk lagi sebelum mengganti password.';
+        default: return 'Terjadi kesalahan. Coba lagi.';
+    }
+}
 
-    // Helper: ubah error code Firebase Auth menjadi pesan Bahasa Indonesia yang ramah
-    function mapAuthError(err) {
-        const code = err?.code || '';
-        switch (code) {
-            case 'auth/invalid-email': return 'Format email tidak valid.';
-            case 'auth/user-not-found':
-            case 'auth/wrong-password':
-            case 'auth/invalid-credential': return 'Email atau password salah.';
-            case 'auth/email-already-in-use': return 'Email ini sudah terdaftar. Silakan masuk.';
-            case 'auth/weak-password': return 'Password minimal 6 karakter.';
-            case 'auth/too-many-requests': return 'Terlalu banyak percobaan. Tunggu beberapa saat lalu coba lagi.';
-            case 'auth/network-request-failed': return 'Koneksi internet terputus.';
-            default: return err?.message || 'Terjadi kesalahan autentikasi.';
+// ---------- Login ----------
+window.login = async function() {
+    const email = (document.getElementById('username')?.value || '').trim().toLowerCase();
+    const password = document.getElementById('password')?.value || '';
+    document.getElementById('login-error')?.classList.remove('show');
+    if (!email || !password) {
+        return tampilkanAuthAlert('login-error', 'login-error-text', 'Harap isi email dan password.');
+    }
+    try {
+        await fbAuth.signInWithEmailAndPassword(email, password);
+        // Selanjutnya ditangani onAuthStateChanged
+    } catch (err) {
+        tampilkanAuthAlert('login-error', 'login-error-text', pesanErrorAuth(err));
+    }
+};
+
+// ---------- Daftar (selalu User, menunggu ACC) ----------
+let sedangDaftar = false;
+
+window.registerAkun = async function() {
+    const nilai = id => (document.getElementById(id)?.value || '').trim();
+    const name = nilai('reg-nama');
+    const username = nilai('reg-username').toLowerCase();
+    const email = nilai('reg-email').toLowerCase();
+    const telp = nilai('reg-telp');
+    const password = document.getElementById('reg-password')?.value || '';
+    const konfirmasi = document.getElementById('reg-confirm')?.value || '';
+    const gagal = pesan => tampilkanAuthAlert('register-alert', 'register-alert-text', pesan);
+    document.getElementById('register-alert')?.classList.remove('show');
+
+    if (name.length < 2) return gagal('Nama lengkap minimal 2 karakter.');
+    if (!/^[a-z0-9._]{3,24}$/.test(username)) return gagal('Username 3–24 karakter tanpa spasi.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return gagal('Format email tidak valid.');
+    if (password.length < 6) return gagal('Password minimal 6 karakter.');
+    if (password !== konfirmasi) return gagal('Konfirmasi password tidak cocok.');
+    if (!document.getElementById('reg-terms')?.checked) return gagal('Silakan centang persetujuan.');
+
+    sedangDaftar = true;
+    try {
+        const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
+        const uid = cred.user.uid;
+        await db.collection('pos_users').doc(uid).set({
+            id: uid, uid, name, username, email, telp,
+            role: 'user', status: 'pending', protected: false,
+            createdAt: new Date().toISOString()
+        });
+        document.getElementById('form-register')?.reset();
+        updatePasswordStrength('');
+        sedangDaftar = false;
+        await mulaiSesi(cred.user);
+        showToast?.('Akun terdaftar sebagai User. Menunggu ACC Admin.', 'success', 4800);
+    } catch (err) {
+        sedangDaftar = false;
+        gagal(pesanErrorAuth(err));
+    }
+};
+
+// ---------- Lupa password: Firebase mengirim tautan ke email ----------
+window.kirimResetPassword = async function() {
+    const email = (document.getElementById('reset-email-input')?.value || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return tampilkanAuthAlert('reset-email-alert', 'reset-email-alert-text', 'Masukkan email terdaftar Anda.');
+    }
+    try {
+        await fbAuth.sendPasswordResetEmail(email);
+    } catch (err) {
+        if (err?.code !== 'auth/user-not-found') {
+            return tampilkanAuthAlert('reset-email-alert', 'reset-email-alert-text', pesanErrorAuth(err));
         }
     }
+    tutupModalResetPassword();
+    tampilkanAuthAlert('login-error', 'login-error-text', 'Jika email tersebut terdaftar, tautan reset sudah dikirim. Cek Inbox atau Spam.', 'success');
+};
 
-    // API Produksi: Login via Firebase Auth
-    window.fbLoginEmail = async function(email, password) {
-        const cred = await fbAuth.signInWithEmailAndPassword(email.trim().toLowerCase(), password);
-        const uid = cred.user.uid;
-        const doc = await db.collection('pos_users').doc(uid).get();
-        if (!doc.exists) {
-            throw new Error('Profil pengguna tidak ditemukan di database.');
-        }
-        const profile = doc.data();
-        return { uid, ...profile };
-    };
+// ---------- Logout ----------
+window.logout = async function() {
+    try { await fbAuth.signOut(); } catch (e) {}
+    akhiriSesiLokal();
+};
 
-    // API Produksi: Daftar sebagai User (status pending menunggu ACC Admin)
-    window.fbRegisterUser = async function({ name, username, email, telp, password }) {
-        const cred = await fbAuth.createUserWithEmailAndPassword(email.trim().toLowerCase(), password);
-        const uid = cred.user.uid;
-        const profile = {
-            id: uid,
-            uid,
-            name: name.trim(),
-            username: username.trim().toLowerCase(),
-            email: email.trim().toLowerCase(),
-            telp: (telp || '').trim(),
-            role: 'user',
-            status: 'pending',
-            protected: false,
-            createdAt: new Date().toISOString()
-        };
-        await db.collection('pos_users').doc(uid).set(profile);
-        return profile;
-    };
+// ---------- Sesi ----------
+let stopProfil = null;
 
-    // API Produksi: Kirim Email Reset Password Asli ke Gmail pengguna
-    window.fbSendPasswordReset = async function(email) {
-        await fbAuth.sendPasswordResetEmail(email.trim().toLowerCase());
-        return true;
-    };
+function hentikanSemuaListener() {
+    if (stopProfil) { stopProfil(); stopProfil = null; }
+    hentikanListenerPrivat();
+}
 
-    // API Produksi: Logout Firebase Auth
-    window.fbSignOut = async function() {
-        await fbAuth.signOut();
-    };
+function mulaiSesi(fbUser) {
+    hentikanSemuaListener();
+    let pertama = true;
 
-    // Jika mode produksi diaktifkan (window.FIREBASE_AUTH_ENABLED === true),
-    // arahkan login(), registerAkun(), kirimKodeOTP(), dan logout() ke Firebase Auth asli.
-    window.addEventListener('DOMContentLoaded', () => {
-        if (!window.FIREBASE_AUTH_ENABLED) return;
-
-        console.info('[KasirPro] Mode Firebase Authentication AKTIF.');
-
-        // Sesuaikan placeholder & label input username agar mendukung email
-        const userLabel = document.querySelector('label[for="username"]');
-        const userInput = document.getElementById('username');
-        if (userLabel) userLabel.textContent = 'Email Terdaftar';
-        if (userInput) {
-            userInput.type = 'email';
-            userInput.placeholder = 'nama@gmail.com';
-        }
-
-        // Override login() menggunakan Firebase Auth
-        const origLogin = window.login;
-        window.login = async function() {
-            const email = (document.getElementById('username')?.value || '').trim();
-            const pass = document.getElementById('password')?.value || '';
-            if (!email || !pass) {
-                return tampilkanAuthAlert('login-error', 'login-error-text', 'Harap isi email dan password.');
+    return new Promise(resolve => {
+        stopProfil = db.collection('pos_users').doc(fbUser.uid).onSnapshot(doc => {
+            if (!doc.exists) {
+                showToast?.('Akun ini sudah dinonaktifkan. Hubungi admin.', 'error', 6000);
+                window.logout();
+                return resolve();
             }
-            if (!email.includes('@')) {
-                return tampilkanAuthAlert('login-error', 'login-error-text', 'Dalam mode online, masukkan alamat email terdaftar Anda.');
+            const p = bersihkanData(doc.data());
+            const role = p.role || 'user';
+            const status = p.status || 'pending';
+            const baru = {
+                uid: fbUser.uid, role, status,
+                name: p.name || 'Pengguna',
+                username: p.username || '',
+                email: fbUser.email,
+                izin: normalisasiPermissions(role, p.izin)
+            };
+            const berubah = !currentUser || currentUser.role !== role || currentUser.status !== status
+                || JSON.stringify(currentUser.izin) !== JSON.stringify(baru.izin);
+            currentUser = baru;
+            localStorage.setItem('pos_user', JSON.stringify(currentUser));
+
+            if (berubah) {
+                jalankanListenerPrivat(currentUser);
+                if (pertama && location.hash === '#beranda') showScreen('landing');
+                else masukDashboard();
+            } else {
+                updateUserIdentityUI();
             }
-            try {
-                const profile = await window.fbLoginEmail(email, pass);
-                currentUser = {
-                    uid: profile.uid,
-                    role: profile.role || 'user',
-                    status: profile.status || 'pending',
-                    name: profile.name,
-                    username: profile.username,
-                    email: profile.email
-                };
-                localStorage.setItem('pos_user', JSON.stringify(currentUser));
-                localStorage.setItem('pos_waktu_aktif', Date.now());
-                masukDashboard();
+            if (pertama) {
+                pertama = false;
                 jalankanSistemAktivitas();
-                showToast?.(`Selamat datang, ${currentUser.name}!`, 'success');
-            } catch (err) {
-                tampilkanAuthAlert('login-error', 'login-error-text', mapAuthError(err));
+                resolve();
             }
-        };
-
-        // Override registerAkun() menggunakan Firebase Auth
-        window.registerAkun = async function() {
-            const name = (document.getElementById('reg-nama')?.value || '').trim();
-            const username = (document.getElementById('reg-username')?.value || '').trim().toLowerCase();
-            const email = (document.getElementById('reg-email')?.value || '').trim().toLowerCase();
-            const telp = (document.getElementById('reg-telp')?.value || '').trim();
-            const password = document.getElementById('reg-password')?.value || '';
-            const confirmPw = document.getElementById('reg-confirm')?.value || '';
-            const terms = document.getElementById('reg-terms')?.checked;
-
-            if (name.length < 2) return tampilkanAuthAlert('register-alert', 'register-alert-text', 'Nama lengkap minimal 2 karakter.');
-            if (!/^[a-z0-9._]{3,24}$/.test(username)) return tampilkanAuthAlert('register-alert', 'register-alert-text', 'Username 3–24 karakter tanpa spasi.');
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return tampilkanAuthAlert('register-alert', 'register-alert-text', 'Format email tidak valid.');
-            if (password.length < 6) return tampilkanAuthAlert('register-alert', 'register-alert-text', 'Password minimal 6 karakter.');
-            if (password !== confirmPw) return tampilkanAuthAlert('register-alert', 'register-alert-text', 'Konfirmasi password tidak cocok.');
-            if (!terms) return tampilkanAuthAlert('register-alert', 'register-alert-text', 'Silakan centang persetujuan.');
-
-            try {
-                const profile = await window.fbRegisterUser({ name, username, email, telp, password });
-                currentUser = {
-                    uid: profile.uid,
-                    role: 'user',
-                    status: 'pending',
-                    name: profile.name,
-                    username: profile.username,
-                    email: profile.email
-                };
-                localStorage.setItem('pos_user', JSON.stringify(currentUser));
-                localStorage.setItem('pos_waktu_aktif', Date.now());
-                document.getElementById('form-register')?.reset();
-                updatePasswordStrength('');
-                masukDashboard();
-                jalankanSistemAktivitas();
-                showToast?.('Akun terdaftar sebagai User! Menunggu ACC Admin.', 'success', 4800);
-            } catch (err) {
-                tampilkanAuthAlert('register-alert', 'register-alert-text', mapAuthError(err));
-            }
-        };
-
-        // Override kirimKodeOTP() agar mengirim link reset password asli ke Gmail
-        window.kirimKodeOTP = async function() {
-            const email = (document.getElementById('reset-email-input')?.value || '').trim().toLowerCase();
-            if (!email || !email.includes('@')) {
-                return tampilkanAuthAlert('reset-email-alert', 'reset-email-alert-text', 'Masukkan alamat email terdaftar Anda.');
-            }
-            try {
-                await window.fbSendPasswordReset(email);
-                tutupModalResetPassword();
-                tampilkanAuthAlert('login-error', 'login-error-text', `Tautan reset password telah dikirim ke ${email}. Silakan cek inbox atau folder Spam.`, 'success');
-                showToast?.('Email reset password berhasil dikirim!', 'success', 5000);
-            } catch (err) {
-                tampilkanAuthAlert('reset-email-alert', 'reset-email-alert-text', mapAuthError(err));
-            }
-        };
-
-        // Override logout() agar juga keluar dari sesi Firebase Auth
-        const origLogout = window.logout;
-        window.logout = async function() {
-            try { await window.fbSignOut(); } catch (e) {}
-            if (typeof origLogout === 'function') origLogout();
-        };
-
-        // Listener real-time profil user aktif & daftar akun (khusus Admin) saat mode produksi
-        let unsubProfile = null;
-        let unsubAllUsers = null;
-        fbAuth.onAuthStateChanged((fbUser) => {
-            if (unsubProfile) { unsubProfile(); unsubProfile = null; }
-            if (unsubAllUsers) { unsubAllUsers(); unsubAllUsers = null; }
-            if (!fbUser) return;
-
-            unsubProfile = db.collection('pos_users').doc(fbUser.uid).onSnapshot((doc) => {
-                if (!doc.exists) return;
-                const p = doc.data();
-                if (typeof currentUser !== 'undefined' && currentUser && currentUser.uid === fbUser.uid) {
-                    const changed = currentUser.role !== p.role
-                        || currentUser.status !== p.status
-                        || currentUser.name !== p.name
-                        || JSON.stringify(currentUser.izin || {}) !== JSON.stringify(p.izin || {});
-                    currentUser.role = p.role;
-                    currentUser.status = p.status;
-                    currentUser.name = p.name;
-                    if (typeof normalisasiPermissions === 'function') {
-                        currentUser.izin = normalisasiPermissions(p.role, p.izin);
-                    } else if (p.izin) {
-                        currentUser.izin = p.izin;
-                    }
-                    localStorage.setItem('pos_user', JSON.stringify(currentUser));
-                    if (changed) {
-                        updateUserIdentityUI?.();
-                        aturHakAkses?.();
-                        if (typeof updatePendingBadgeUI === 'function') updatePendingBadgeUI();
-                    }
-                }
-                const canReadAllUsers = (p.role === 'developer' || (p.role === 'admin' && p.izin && p.izin.kelolaPengguna)) && p.status === 'approved';
-                if (canReadAllUsers && !unsubAllUsers) {
-                    unsubAllUsers = db.collection('pos_users').onSnapshot((snap) => {
-                        dataAkun = snap.docs.map(d => d.data());
-                        localStorage.setItem('pos_users', JSON.stringify(dataAkun));
-                        if (typeof renderPengguna === 'function') renderPengguna();
-                        if (typeof updatePendingBadgeUI === 'function') updatePendingBadgeUI();
-                    }, err => console.error('Error sync admin users:', err));
-                }
-            }, err => console.error('Error sync own profile:', err));
+        }, err => {
+            console.error('Gagal membaca profil:', err);
+            showToast?.('Tidak bisa membaca profil akun. Periksa aturan Firestore.', 'error', 6000);
+            resolve();
         });
-
-        // Simpan referensi fungsi lama hanya untuk fallback debugging
-        window._legacyLocalLogin = origLogin;
     });
-})();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    // Buang data akun lama (berisi password) yang tersimpan di browser
+    localStorage.removeItem('pos_users');
+
+    fbAuth.onAuthStateChanged(fbUser => {
+        if (fbUser) {
+            const terakhir = Number(localStorage.getItem('pos_waktu_aktif') || 0);
+            if (terakhir && Date.now() - terakhir > WAKTU_KEDALUWARSA) return window.logout();
+            if (!sedangDaftar) mulaiSesi(fbUser);
+            return;
+        }
+
+        hentikanSemuaListener();
+        let tersimpan = null;
+        try { tersimpan = JSON.parse(localStorage.getItem('pos_user')); } catch (e) {}
+        if (tersimpan?.role === 'pelanggan') {
+            currentUser = { role: 'pelanggan', status: 'approved', name: 'Tamu', username: 'tamu' };
+            masukDashboard();
+            return;
+        }
+        localStorage.removeItem('pos_user');
+        if (location.hash === '#daftar') { showScreen('auth'); switchAuthTab('register'); }
+        else if (location.hash === '#masuk' || location.hash === '#dashboard') { showScreen('auth'); switchAuthTab('login'); }
+        else showScreen('landing');
+    });
+});

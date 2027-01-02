@@ -1,8 +1,7 @@
 rules_version = '2';
 
 // Aturan Keamanan Cloud Firestore untuk Kasirku (Mode Produksi dengan Firebase Authentication)
-// Aktifkan Email/Password di Firebase Console -> Authentication -> Sign-in method
-// dan ubah window.FIREBASE_AUTH_ENABLED = true di js/firebase-config.js sebelum memakai aturan ini.
+// Aktifkan Email/Password di Firebase Console -> Authentication -> Sign-in method.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -35,7 +34,7 @@ service cloud.firestore {
       return isDeveloper()
              || (isApproved()
                  && userData().role == 'admin'
-                 && userData().izin != null
+                 && userData().get('izin', null) != null
                  && userData().izin[key] == true);
     }
 
@@ -52,30 +51,29 @@ service cloud.firestore {
       // Pengguna boleh membaca profilnya sendiri; Development atau Admin berizin boleh membaca semua akun
       allow read: if isSignedIn() && (request.auth.uid == userId || hasPerm('kelolaPengguna'));
 
-      // Pendaftaran baru HANYA boleh membuat profil miliknya sendiri dengan role='user' & status='pending'
+      // Pendaftaran baru HANYA boleh membuat profil sendiri: role 'user', 'pending', tanpa izin khusus
       allow create: if isSignedIn()
                     && request.auth.uid == userId
                     && request.resource.data.role == 'user'
-                    && request.resource.data.status == 'pending';
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.protected == false
+                    && !('izin' in request.resource.data);
 
-      // Update profil sendiri tanpa boleh mengubah role/status/protected/izin;
-      // Development boleh mengubah semuanya; Admin berizin kelolaPengguna tidak boleh menyentuh developer/protected/izin
+      // Developer bebas; Admin berizin tidak boleh menyentuh developer/protected/izin;
+      // pemilik akun hanya boleh mengubah nama, username, dan telepon
       allow update: if isDeveloper()
                     || (hasPerm('kelolaPengguna')
                         && resource.data.role != 'developer'
-                        && resource.data.protected != true
+                        && resource.data.get('protected', false) != true
                         && request.resource.data.role != 'developer'
-                        && request.resource.data.izin == resource.data.izin)
+                        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['izin', 'protected']))
                     || (isSignedIn()
                         && request.auth.uid == userId
-                        && request.resource.data.role == resource.data.role
-                        && request.resource.data.status == resource.data.status
-                        && request.resource.data.protected == resource.data.protected
-                        && request.resource.data.izin == resource.data.izin);
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'username', 'telp']));
 
       // Akun Development Utama (protected == true) tidak boleh dihapus oleh siapa pun lewat aplikasi
       allow delete: if (isDeveloper() || hasPerm('kelolaPengguna'))
-                    && resource.data.protected != true
+                    && resource.data.get('protected', false) != true
                     && resource.data.role != 'developer';
     }
 
@@ -133,10 +131,8 @@ service cloud.firestore {
     }
 
     match /pos_pengaturan/emailjs {
-      // Public Key EmailJS (client-side) agar fitur Lupa Password OTP bekerja sebelum login
-      // Hanya Development atau Admin dengan izin kelolaEmailOtp yang boleh mengubah
-      allow read: if true;
-      allow write: if hasPerm('kelolaEmailOtp');
+      // Tidak dipakai lagi (reset password lewat Firebase Authentication)
+      allow read, write: if isDeveloper();
     }
 
     match /pos_pengaturan/shift_aktif {
@@ -144,8 +140,8 @@ service cloud.firestore {
     }
 
     match /pos_pengaturan/{docId} {
-      allow read: if isKasirOrAdmin();
-      allow write: if isAdmin();
+      allow read: if docId != 'emailjs' && isKasirOrAdmin();
+      allow write: if docId != 'emailjs' && isAdmin();
     }
   }
 }

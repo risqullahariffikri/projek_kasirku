@@ -16,13 +16,13 @@
         rel="stylesheet">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="css/global.css?v=23">
-    <link rel="stylesheet" href="css/landing.css?v=23">
-    <link rel="stylesheet" href="css/login.css?v=23">
-    <link rel="stylesheet" href="css/layout.css?v=23">
-    <link rel="stylesheet" href="css/components.css?v=23">
-    <link rel="stylesheet" href="css/modal.css?v=23">
-    <link rel="stylesheet" href="css/responsive.css?v=23">
+    <link rel="stylesheet" href="css/global.css?v=24">
+    <link rel="stylesheet" href="css/landing.css?v=24">
+    <link rel="stylesheet" href="css/login.css?v=24">
+    <link rel="stylesheet" href="css/layout.css?v=24">
+    <link rel="stylesheet" href="css/components.css?v=24">
+    <link rel="stylesheet" href="css/modal.css?v=24">
+    <link rel="stylesheet" href="css/responsive.css?v=24">
 </head>
 
 <body>
@@ -702,15 +702,14 @@
 
                         <form id="form-login" onsubmit="event.preventDefault(); login();">
                             <div class="auth-field">
-                                <label for="username">Username</label>
+                                <label for="username">Email</label>
                                 <div class="auth-input-wrap">
                                     <svg class="auth-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
                                         <circle cx="12" cy="7" r="4" />
                                     </svg>
-                                    <input type="text" id="username" placeholder="Masukkan username Anda"
-                                        autocomplete="username" required>
+                                    <input type="email" id="username" placeholder="nama@gmail.com" autocomplete="username" required>
                                 </div>
                             </div>
 
@@ -761,8 +760,6 @@
                                 </svg>
                                 Masuk sebagai Tamu (Cek Katalog Harga)
                             </button>
-                            <div class="demo-access-note">Password akun demo dapat diubah kapan saja lewat menu
-                                Pengaturan.</div>
                         </div>
 
                         <div class="auth-switch-hint">
@@ -2152,7 +2149,7 @@
                                 <div class="form-group"><label for="ganti-nama">Nama Profil</label><input type="text"
                                         id="ganti-nama" class="form-input"></div>
                                 <div class="form-group"><label for="ganti-email">Email Pemulihan Akun</label><input
-                                        type="email" id="ganti-email" class="form-input"
+                                        type="email" id="ganti-email" readonly class="form-input"
                                         placeholder="Cth: admin@gmail.com"></div>
                                 <div class="form-group"><label for="ganti-username">Username Login</label><input
                                         type="text" id="ganti-username" class="form-input"></div>
@@ -2521,63 +2518,7 @@
                                         </div>
                                     </div><!-- /perm-backup-data -->
 
-                                    <div class="perm-email-otp">
-                                        <!-- Konfigurasi Email OTP Asli (EmailJS) -->
-                                        <div class="section-card-header"
-                                            style="margin-top: 8px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap;">
-                                            <div>
-                                                <h3>Pengiriman Kode OTP Email Asli (EmailJS)</h3>
-                                                <p>Aktifkan agar kode OTP <strong>Lupa Password</strong> dan
-                                                    <strong>Reset Data</strong> benar-benar dikirim ke email pengguna
-                                                    (gratis 200 email/bulan).</p>
-                                            </div>
-                                            <span class="badge-pill amber" id="otp-status-badge">Mode Simulasi
-                                                Lokal</span>
-                                        </div>
-
-                                        <div class="setting-row">
-                                            <div class="setting-row-info">
-                                                <strong>Aktifkan Kirim Email OTP Asli</strong>
-                                                <small>Saat aktif, kode OTP tidak lagi ditampilkan di layar — wajib
-                                                    dibuka dari kotak masuk email.</small>
-                                            </div>
-                                            <label class="toggle-switch">
-                                                <input type="checkbox" id="otp-email-aktif">
-                                                <span class="toggle-slider"></span>
-                                            </label>
-                                        </div>
-
-                                        <div class="setting-grid-2">
-                                            <div class="form-group">
-                                                <label for="otp-service-id">Service ID EmailJS</label>
-                                                <input type="text" id="otp-service-id" class="form-input mono"
-                                                    placeholder="Cth: service_abc123">
-                                            </div>
-                                            <div class="form-group">
-                                                <label for="otp-template-id">Template ID EmailJS</label>
-                                                <input type="text" id="otp-template-id" class="form-input mono"
-                                                    placeholder="Cth: template_xyz789">
-                                            </div>
-                                        </div>
-                                        <div class="form-group">
-                                            <label for="otp-public-key">Public Key EmailJS</label>
-                                            <input type="text" id="otp-public-key" class="form-input mono"
-                                                placeholder="Cth: aBcDeFgHiJkLmNoP">
-                                        </div>
-                                        <div class="preview-info-box" style="margin-top: -4px;">
-                                            <strong>Variabel Template EmailJS:</strong> Gunakan
-                                            <code>{{to_email}}</code> di kolom <em>To Email</em>, serta
-                                            <code>{{otp_code}}</code>, <code>{{purpose}}</code>, dan
-                                            <code>{{app_name}}</code> di isi email.
-                                        </div>
-                                        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px;">
-                                            <button type="button" class="btn-primary" style="flex: 1 1 180px;"
-                                                onclick="simpanPengaturanEmailOtp()">Simpan Konfigurasi OTP</button>
-                                            <button type="button" class="btn-secondary" id="btn-test-email-otp"
-                                                style="flex: 1 1 160px;" onclick="testKirimEmailOtp()">Test Kirim
-                                                OTP</button>
-                                        </div>
-                                    </div><!-- /perm-email-otp -->
+<!-- /perm-email-otp -->
 
                                     <div class="perm-reset-data">
                                         <!-- Zona Berbahaya: Reset Semua Data ke Setelan Awal -->
@@ -2683,116 +2624,24 @@
 
     <!-- MODAL LUPA PASSWORD & PULIHKAN ADMIN -->
     <div id="modal-reset-password" class="modal-overlay">
-        <div class="modal-box" style="max-width: 440px;">
+        <div class="modal-box" style="max-width: 420px;">
             <div class="modal-header">
-                <h3>Pemulihan Akun &amp; Password</h3>
-                <button type="button" class="modal-close-btn" onclick="tutupModalResetPassword()"
-                    aria-label="Tutup">×</button>
+                <h3>Lupa Password</h3>
+                <button type="button" class="modal-close-btn" onclick="tutupModalResetPassword()" aria-label="Tutup">×</button>
             </div>
-
-            <div class="modal-tabs">
-                <button type="button" class="modal-tab-btn active" id="reset-tab-btn-email"
-                    onclick="switchResetTab('email')">Verifikasi Email (OTP)</button>
-                <button type="button" class="modal-tab-btn" id="reset-tab-btn-admin"
-                    onclick="switchResetTab('admin')">Pulihkan Admin</button>
+            <p style="font-size: 13px; color: var(--slate-600); margin-bottom: 14px;">
+                Masukkan <strong>email terdaftar</strong>. Kami kirim tautan untuk membuat password baru.
+            </p>
+            <div class="form-group">
+                <label for="reset-email-input">Email Terdaftar</label>
+                <input type="email" id="reset-email-input" class="form-input" placeholder="Cth: budi@gmail.com">
             </div>
-
-            <!-- PANE 1: RESET VIA EMAIL OTP -->
-            <div id="reset-pane-email" class="modal-pane active">
-                <!-- Step 1: Cari Akun via Email / Username -->
-                <div id="reset-step-1">
-                    <p style="font-size: 13px; color: var(--slate-600); margin-bottom: 14px;">
-                        Masukkan <strong>email terdaftar</strong> atau <strong>username</strong> akun Anda untuk
-                        menerima kode verifikasi (OTP) 6 digit.
-                    </p>
-                    <div class="form-group">
-                        <label for="reset-email-input">Email atau Username Terdaftar</label>
-                        <input type="text" id="reset-email-input" class="form-input"
-                            placeholder="Cth: budi@gmail.com atau budi_user">
-                    </div>
-                    <div id="reset-email-alert" class="auth-alert error" style="margin-bottom: 12px;">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <circle cx="12" cy="12" r="10" />
-                            <path d="M12 8v4M12 16h.01" />
-                        </svg>
-                        <span id="reset-email-alert-text">Akun tidak ditemukan.</span>
-                    </div>
-                    <div class="modal-footer" style="margin-top: 8px; padding-top: 14px;">
-                        <button type="button" class="btn-secondary" onclick="tutupModalResetPassword()">Batal</button>
-                        <button type="button" class="btn-primary" id="btn-send-reset-otp" onclick="kirimKodeOTP()">Kirim
-                            Kode OTP</button>
-                    </div>
-                </div>
-
-                <!-- Step 2: Masukkan OTP + Password Baru -->
-                <div id="reset-step-2" style="display: none;">
-                    <div id="otp-real-sent-box" class="otp-real-box">
-                        <strong>Kode OTP telah dikirim ke email Anda!</strong><br>
-                        Periksa kotak masuk (atau folder Spam) pada <strong id="otp-real-target-email">-</strong>.
-                        Berlaku 5 menit.
-                    </div>
-                    <div id="otp-demo-box" class="otp-demo-box show">
-                        <div style="font-weight: 700; color: var(--slate-800);">Kode Verifikasi (Mode Simulasi Lokal)
-                        </div>
-                        <div class="otp-demo-code" id="otp-demo-code">000000</div>
-                        <small style="color: var(--slate-500);">Tujuan: <span id="otp-target-email">-</span> · Berlaku 5
-                            menit.<br>Aktifkan <strong>EmailJS</strong> di Pengaturan → Struk &amp; Data untuk kirim
-                            email asli otomatis.</small>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="reset-otp-input">Kode Verifikasi OTP (6 Digit)</label>
-                        <input type="text" id="reset-otp-input" class="form-input otp-input" maxlength="6"
-                            placeholder="••••••">
-                    </div>
-                    <div class="form-group">
-                        <label for="reset-new-password">Password Baru</label>
-                        <input type="password" id="reset-new-password" class="form-input"
-                            placeholder="Minimal 6 karakter">
-                    </div>
-                    <div class="form-group">
-                        <label for="reset-confirm-password">Ulangi Password Baru</label>
-                        <input type="password" id="reset-confirm-password" class="form-input"
-                            placeholder="Konfirmasi password baru">
-                    </div>
-                    <div id="reset-otp-alert" class="auth-alert error" style="margin-bottom: 12px;">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <circle cx="12" cy="12" r="10" />
-                            <path d="M12 8v4M12 16h.01" />
-                        </svg>
-                        <span id="reset-otp-alert-text">Kode OTP salah.</span>
-                    </div>
-                    <div class="modal-footer between" style="margin-top: 8px; padding-top: 14px;">
-                        <button type="button" class="btn-secondary" onclick="kembaliKeStepEmail()">← Ubah Email</button>
-                        <button type="button" class="btn-success" onclick="verifikasiDanResetPassword()">Verifikasi
-                            &amp; Simpan</button>
-                    </div>
-                </div>
+            <div id="reset-email-alert" class="auth-alert error" style="margin-bottom: 12px;">
+                <span id="reset-email-alert-text"></span>
             </div>
-
-            <!-- PANE 2: PULIHKAN ADMIN UTAMA (MASTER KEY) -->
-            <div id="reset-pane-admin" class="modal-pane">
-                <p style="font-size: 13px; color: var(--slate-600); margin-bottom: 14px;">
-                    Gunakan <strong>PIN Darurat (Master Key)</strong> jika akun <strong>Admin Utama</strong> tidak
-                    sengaja terhapus atau lupa password. Data kasir, user, stok, dan transaksi <strong>tidak akan
-                        terhapus</strong>.
-                </p>
-                <div class="form-group">
-                    <label for="input-master-key">PIN Darurat (Master Key)</label>
-                    <input type="password" id="input-master-key" class="form-input"
-                        placeholder="Masukkan Master Key...">
-                </div>
-                <div class="form-group">
-                    <label for="input-admin-new-pass">Password Admin Baru <span
-                            style="color: var(--slate-400); font-weight: 500;">(Opsional, default: 123)</span></label>
-                    <input type="password" id="input-admin-new-pass" class="form-input"
-                        placeholder="Kosongkan untuk gunakan password default (123)">
-                </div>
-                <div class="modal-footer" style="margin-top: 8px; padding-top: 14px;">
-                    <button type="button" class="btn-secondary" onclick="tutupModalResetPassword()">Batal</button>
-                    <button type="button" class="btn-danger" onclick="eksekusiResetPassword()">Pulihkan Admin
-                        Utama</button>
-                </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="tutupModalResetPassword()">Batal</button>
+                <button type="button" class="btn-primary" onclick="kirimResetPassword()">Kirim Tautan</button>
             </div>
         </div>
     </div>
@@ -3423,87 +3272,29 @@
         <div class="modal-box" style="max-width: 450px;">
             <div class="modal-header">
                 <h3 style="color: var(--danger);">Peringatan: Reset Semua Data</h3>
-                <button type="button" class="modal-close-btn" onclick="tutupModalFactoryReset()"
-                    aria-label="Tutup">×</button>
+                <button type="button" class="modal-close-btn" onclick="tutupModalFactoryReset()" aria-label="Tutup">×</button>
             </div>
-
-            <!-- Step 1: Peringatan + Kirim OTP -->
-            <div id="factory-reset-step-1">
-                <div class="modal-danger-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
-                        stroke-linejoin="round">
-                        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-                        <path d="M12 9v4M12 17h.01" />
-                    </svg>
-                </div>
-                <p
-                    style="font-size: 13px; color: var(--slate-700); line-height: 1.55; margin-bottom: 12px; text-align: center;">
-                    Tindakan ini akan <strong>menghapus permanen</strong> semua data operasional (stok, riwayat,
-                    pelanggan, shift, rekening) dan mengembalikan pengaturan ke setelan awal.
-                </p>
-                <div class="receipt-summary-box" style="margin-bottom: 14px; font-size: 12.5px;">
-                    <div class="receipt-summary-row" style="margin-bottom: 3px;">
-                        <span>Email Verifikasi Admin</span>
-                        <strong id="fr-admin-email-label">Belum diisi</strong>
-                    </div>
-                    <div style="font-size: 11.5px; color: var(--slate-500); margin-top: 4px;">
-                        Kode OTP 6 digit akan dikirim ke email terdaftar untuk mengonfirmasi reset. Akun <strong>Admin
-                            Utama</strong> tidak ikut terhapus.
-                    </div>
-                </div>
-                <div id="fr-no-email-warn" class="auth-alert error" style="margin-bottom: 12px;">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M12 8v4M12 16h.01" />
-                    </svg>
-                    <span>Email Admin belum diisi! Isi dulu di <strong>Pengaturan → Profil Akun</strong>.</span>
-                </div>
-                <label class="auth-check" style="margin: 8px 0 14px;">
-                    <input type="checkbox" id="fr-confirm-check">
-                    <span>Saya paham tindakan ini tidak dapat dibatalkan dan sudah mengunduh backup bila
-                        diperlukan.</span>
-                </label>
-                <div class="modal-footer between" style="margin-top: 0; padding-top: 12px;">
-                    <button type="button" class="btn-secondary" onclick="tutupModalFactoryReset()">Batal</button>
-                    <button type="button" class="btn-danger" id="btn-fr-send-otp" onclick="kirimOtpFactoryReset()">Kirim
-                        Kode OTP</button>
-                </div>
+            <p style="font-size: 13px; color: var(--slate-700); margin-bottom: 14px;">
+                Semua stok, riwayat, pelanggan, shift, dan pengaturan akan <strong>dihapus permanen</strong>. Akun pengguna tidak ikut terhapus.
+            </p>
+            <div class="form-group">
+                <label for="fr-password">Password Anda</label>
+                <input type="password" id="fr-password" class="form-input" autocomplete="current-password">
             </div>
-
-            <!-- Step 2: Masukkan OTP + Konfirmasi RESET -->
-            <div id="factory-reset-step-2" style="display: none;">
-                <div id="fr-otp-real-box" class="otp-real-box">
-                    <strong>Kode OTP Reset telah dikirim ke email Anda!</strong><br>
-                    Cek Inbox / Spam pada <strong id="fr-otp-real-target-email">-</strong>. Berlaku 5 menit.
-                </div>
-                <div id="fr-otp-demo-box" class="otp-demo-box show">
-                    <div style="font-weight: 700; color: var(--ink);">Kode OTP Reset (Simulasi Lokal)</div>
-                    <div class="otp-demo-code" id="fr-otp-demo-code">000000</div>
-                    <small style="color: var(--slate-500);">Tujuan: <span id="fr-otp-target-email">-</span> · Berlaku 5
-                        menit.<br>Aktifkan <strong>EmailJS</strong> di Pengaturan → Struk &amp; Data untuk kirim email
-                        asli.</small>
-                </div>
-                <div class="form-group">
-                    <label for="fr-otp-input">Masukkan Kode OTP (6 Digit)</label>
-                    <input type="text" id="fr-otp-input" class="form-input otp-input" maxlength="6"
-                        placeholder="••••••">
-                </div>
-                <div class="form-group">
-                    <label for="fr-word-confirm">Ketik <strong>RESET</strong> untuk mengonfirmasi</label>
-                    <input type="text" id="fr-word-confirm" class="form-input mono" placeholder="RESET">
-                </div>
-                <div id="fr-otp-alert" class="auth-alert error" style="margin-bottom: 12px;">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M12 8v4M12 16h.01" />
-                    </svg>
-                    <span id="fr-otp-alert-text">Kode OTP salah.</span>
-                </div>
-                <div class="modal-footer between" style="margin-top: 0; padding-top: 12px;">
-                    <button type="button" class="btn-secondary" onclick="bukaModalFactoryReset()">← Kembali</button>
-                    <button type="button" class="btn-danger" onclick="eksekusiFactoryReset()">Ya, Reset
-                        Sekarang</button>
-                </div>
+            <div class="form-group">
+                <label for="fr-word-confirm">Ketik <strong>RESET</strong></label>
+                <input type="text" id="fr-word-confirm" class="form-input mono" placeholder="RESET">
+            </div>
+            <label class="auth-check" style="margin: 8px 0 14px;">
+                <input type="checkbox" id="fr-confirm-check">
+                <span>Saya paham tindakan ini tidak bisa dibatalkan dan sudah mengunduh backup.</span>
+            </label>
+            <div id="fr-otp-alert" class="auth-alert error" style="margin-bottom: 12px;">
+                <span id="fr-otp-alert-text"></span>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="tutupModalFactoryReset()">Batal</button>
+                <button type="button" class="btn-danger" onclick="eksekusiFactoryReset()">Ya, Reset Sekarang</button>
             </div>
         </div>
     </div>
@@ -3546,7 +3337,7 @@
                 <input type="text" id="modal-user-username" class="form-input" placeholder="Cth: kasir2">
             </div>
             <div class="form-group">
-                <label for="modal-user-email">Email Pemulihan</label>
+                <label for="modal-user-email">Email Login</label>
                 <input type="email" id="modal-user-email" class="form-input" placeholder="Cth: kasir2@gmail.com">
             </div>
             <div class="form-group">
@@ -3696,14 +3487,13 @@
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-    <script src="js/firebase-config.js?v=23"></script>
-    <script src="js/email-otp.js?v=23"></script>
+    <script src="js/firebase-config.js?v=24"></script>
+    <script src="js/email-otp.js?v=24"></script>
 
     <!-- Core Scripts -->
-    <script src="js/ui.js?v=23"></script>
-    <script src="js/auth.js?v=23"></script>
-    <script src="js/firebase-auth-adapter.js?v=23"></script>
+    <script src="js/ui.js?v=24"></script>
+    <script src="js/auth.js?v=24"></script>
+    <script src="js/firebase-auth-adapter.js?v=24"></script>
 
     <!-- Library Chart.js & QRCode -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -3711,15 +3501,15 @@
 
     <!-- Feature Modules -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script src="js/fitur/dashboard.js?v=23"></script>
-    <script src="js/fitur/payment.js?v=23"></script>
-    <script src="js/fitur/shift.js?v=23"></script>
-    <script src="js/fitur/penjualan.js?v=23"></script>
-    <script src="js/fitur/riwayat.js?v=23"></script>
-    <script src="js/fitur/stock.js?v=23"></script>
-    <script src="js/fitur/pelanggan.js?v=23"></script>
-    <script src="js/fitur/mekanik.js?v=23"></script>
-    <script src="js/fitur/pengaturan.js?v=23"></script>
+    <script src="js/fitur/dashboard.js?v=24"></script>
+    <script src="js/fitur/payment.js?v=24"></script>
+    <script src="js/fitur/shift.js?v=24"></script>
+    <script src="js/fitur/penjualan.js?v=24"></script>
+    <script src="js/fitur/riwayat.js?v=24"></script>
+    <script src="js/fitur/stock.js?v=24"></script>
+    <script src="js/fitur/pelanggan.js?v=24"></script>
+    <script src="js/fitur/mekanik.js?v=24"></script>
+    <script src="js/fitur/pengaturan.js?v=24"></script>
 </body>
 
 </html>

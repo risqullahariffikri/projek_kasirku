@@ -10,47 +10,56 @@ const firebaseConfig = {
   measurementId: "G-4YZGH60HER"
 };
 
-// Toggle Mode Autentikasi:
-// - false: Mode Lokal/Demo (login admin/123 & kasir/456 + OTP simulasi di layar kecuali EmailJS aktif)
-// - true : Mode Produksi Firebase Auth (password ter-hash + reset email asli via Gmail)
-window.FIREBASE_AUTH_ENABLED = false;
-
-// Konfigurasi Default EmailJS untuk pengiriman Kode OTP Email Asli (Opsional — bisa juga diisi langsung di Pengaturan → Struk & Data)
-// Daftar gratis di https://www.emailjs.com/ lalu isi 3 kode di bawah:
-window.EMAILJS_CONFIG = {
-    enabled: false,
-    serviceId: '',
-    templateId: '',
-    publicKey: ''
-};
-
 // Inisialisasi Firebase & Firestore
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
-window.APPS_SCRIPT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbz4kAKBKAQrGBt9LTkx0QHUPiO1AAk04ck3U9Ae-Mmr9UIZpNUxzEwh1TBPnFO8NLyI/exec';
-window.APPS_SCRIPT_SYNC_TOKEN = 'BENGKELTRISNO115';
+// Sinkronisasi Google Sheets lewat server (/api/sheets). URL & token tidak ada di browser.
+const URL_SYNC_SHEETS = '/api/sheets';
+
+// Data dari database ditulis banyak orang: netralkan karakter yang bisa menjadi kode HTML/JS
+function bersihkanData(v, kunci) {
+    if (typeof v === 'string') {
+        // Isi QRIS harus utuh (hanya dipakai sebagai teks, bukan HTML)
+        if (kunci === 'qrisPayload') return v.replace(/[<>]/g, '');
+        let t = v.replace(/</g, '‹').replace(/>/g, '›').replace(/"/g, '”').replace(/'/g, '’').replace(/`/g, '’').replace(/\\/g, '/')
+            .replace(/&(?=#|\w+;)/g, '＆');
+        if (kunci === 'id' || /Id$/.test(kunci || '')) t = t.replace(/[^\w-]/g, '');
+        if (['ig', 'fb', 'maps'].includes(kunci) && !/^https?:\/\//i.test(t)) t = '';
+        return t;
+    }
+    if (Array.isArray(v)) return v.map(x => bersihkanData(x));
+    if (v && typeof v === 'object') {
+        const out = {};
+        Object.keys(v).forEach(k => { out[k] = bersihkanData(v[k], k); });
+        return out;
+    }
+    return v;
+}
 
 let _sedangSyncSheets = false;
 
-const KOLEKSI_SHEETS = ['pos_stok', 'pos_riwayat', 'pos_pelanggan', 'pos_users'];
+const KOLEKSI_SHEETS = ['pos_stok', 'pos_riwayat', 'pos_pelanggan'];
 
 let _antreanSheets = Promise.resolve();
 
-function pushKeSheets(payload) {
-    if (!window.APPS_SCRIPT_SYNC_URL) return;
+async function ambilTokenLogin() {
+    const user = firebase.auth().currentUser;
+    return user ? user.getIdToken() : null;
+}
 
+function pushKeSheets(payload) {
     _antreanSheets = _antreanSheets
         .then(() => new Promise(resolve => setTimeout(resolve, 250)))
-        .then(() => fetch(window.APPS_SCRIPT_SYNC_URL, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({
-                token: window.APPS_SCRIPT_SYNC_TOKEN,
-                ...payload
-            })
-        }))
+        .then(async () => {
+            const idToken = await ambilTokenLogin();
+            if (!idToken) return;
+            await fetch(URL_SYNC_SHEETS, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
+                body: JSON.stringify(payload)
+            });
+        })
         .catch(err => console.warn('Gagal push ke Sheets:', err));
 
     return _antreanSheets;
@@ -84,22 +93,18 @@ function hapusDokumenFirestore(koleksi, id) {
         });
 }
 
-function sinkronStokDariSheets(options = {}) {
+async function sinkronStokDariSheets(options = {}) {
     const modeHilang = options.modeHilang || 'nol'; // 'nol' | 'hapus'
-    if (!window.APPS_SCRIPT_SYNC_URL || _sedangSyncSheets) return;
+    if (_sedangSyncSheets || typeof isAdminAtauDevAktif !== 'function' || !isAdminAtauDevAktif()) return;
 
     _sedangSyncSheets = true;
-    const cbName = 'kasirkuSheetsCb_' + Date.now();
-    const script = document.createElement('script');
-
-    const selesai = () => {
-        delete window[cbName];
-        script.remove();
+    try {
+        const idToken = await ambilTokenLogin();
+        if (!idToken) return;
+        const jawaban = await fetch(URL_SYNC_SHEETS, { headers: { Authorization: `Bearer ${idToken}` } });
+        if (!jawaban.ok) return;
+        const res = bersihkanData(await jawaban.json());
         _sedangSyncSheets = false;
-    };
-
-    window[cbName] = function(res) {
-        selesai();
         if (!res || !res.ok || typeof dataStok === 'undefined') return;
 
         const incoming = Array.isArray(res.items) ? res.items : [];
@@ -156,20 +161,19 @@ function sinkronStokDariSheets(options = {}) {
         if (typeof renderStok === 'function') {
             renderStok(document.getElementById('search-stok')?.value || '');
         }
-    };
-
-    const sep = window.APPS_SCRIPT_SYNC_URL.includes('?') ? '&' : '?';
-    script.src = `${window.APPS_SCRIPT_SYNC_URL}${sep}token=${encodeURIComponent(window.APPS_SCRIPT_SYNC_TOKEN || '')}&callback=${cbName}`;
-    script.onerror = selesai;
-    document.body.appendChild(script);
+    } catch (err) {
+        console.warn('Gagal ambil data Sheets:', err);
+    } finally {
+        _sedangSyncSheets = false;
+    }
 }
 
-function jalankanRealtimeFirestore() {
+function jalankanListenerPublik() {
     // 1. Real-time Stok Barang & Katalog Penjualan
     db.collection('pos_stok').onSnapshot((snapshot) => {
         if (typeof setSyncStatus === 'function') setSyncStatus(true, 'Cloud Aktif');
         dataStok = snapshot.docs
-            .map(doc => doc.data())
+            .map(doc => bersihkanData(doc.data()))
             .sort((a, b) => Number(a.id) - Number(b.id));
 
         localStorage.setItem('pos_stok', JSON.stringify(dataStok));
@@ -183,185 +187,180 @@ function jalankanRealtimeFirestore() {
         if (typeof setSyncStatus === 'function') setSyncStatus(false, 'Mode Offline');
     });
 
-    // 2. Real-time Riwayat Transaksi
-    db.collection('pos_riwayat').onSnapshot((snapshot) => {
-        dataRiwayat = snapshot.docs
-            .map(doc => doc.data())
-            .sort((a, b) => Number(a.id) - Number(b.id));
-
-        localStorage.setItem('pos_riwayat', JSON.stringify(dataRiwayat));
-        if (typeof renderRiwayat === 'function') renderRiwayat();
-        if (typeof renderMekanik === 'function') renderMekanik();
-        if (typeof renderDashboard === 'function') renderDashboard();
-    }, err => console.error("Error sync riwayat:", err));
-
-    // 3. Real-time Data Pelanggan
-    db.collection('pos_pelanggan').onSnapshot((snapshot) => {
-        dataPelanggan = snapshot.docs
-            .map(doc => doc.data())
-            .sort((a, b) => Number(a.id) - Number(b.id));
-
-        localStorage.setItem('pos_pelanggan', JSON.stringify(dataPelanggan));
-        const kwPel = document.getElementById('search-pelanggan')?.value || '';
-        if (typeof renderPelanggan === 'function') renderPelanggan(kwPel);
-    }, err => console.error("Error sync pelanggan:", err));
-
-    // 3b. Real-time Data Mekanik Bengkel
-    db.collection('pos_mekanik').onSnapshot((snapshot) => {
-        if (typeof dataMekanik !== 'undefined') {
-            dataMekanik = snapshot.docs
-                .map(doc => doc.data())
-                .sort((a, b) => Number(a.id) - Number(b.id));
-            localStorage.setItem('pos_mekanik', JSON.stringify(dataMekanik));
-            if (typeof renderMekanik === 'function') renderMekanik(document.getElementById('search-mekanik')?.value || '');
-            if (typeof renderDashboard === 'function') renderDashboard();
-        }
-    }, err => console.error("Error sync mekanik:", err));
-
-    // 4. Real-time Akun Pengguna
-    if (!window.FIREBASE_AUTH_ENABLED) {
-        db.collection('pos_users').onSnapshot((snapshot) => {
-            if (snapshot.empty) {
-                const akunDefault = [
-                    { id: 1, name: 'Developer Utama', username: 'admin', password: '123', role: 'developer', status: 'approved', protected: true },
-                    { id: 2, name: 'Kasir 1', username: 'kasir', password: '456', role: 'kasir', status: 'approved' }
-                ];
-                akunDefault.forEach(akun => simpanDokumenFirestore('pos_users', akun));
-                return;
-            }
-
-            dataAkun = snapshot.docs
-                .map(doc => {
-                    const u = doc.data();
-                    // Migrasi otomatis akun utama lama (protected / id 1 / username 'admin') -> role developer
-                    if ((u.protected === true || Number(u.id) === 1 || String(u.username || '').toLowerCase() === 'admin') && u.role === 'admin') {
-                        u.role = 'developer';
-                        u.status = 'approved';
-                        u.protected = true;
-                        db.collection('pos_users').doc(String(u.id)).set(u).catch(() => {});
-                    }
-                    return u;
-                })
-                .sort((a, b) => Number(a.id) - Number(b.id));
-
-            localStorage.setItem('pos_users', JSON.stringify(dataAkun));
-            if (typeof renderPengguna === 'function') renderPengguna();
-            if (typeof refreshSesiDariFirestore === 'function') refreshSesiDariFirestore();
-            if (typeof updatePendingBadgeUI === 'function') updatePendingBadgeUI();
-        }, err => console.error("Error sync users:", err));
-    }
-
     // 5. Real-time Pengaturan Bengkel
     db.collection('pos_pengaturan').doc('toko').onSnapshot((doc) => {
         if (doc.exists) {
-            dataToko = doc.data();
+            dataToko = bersihkanData(doc.data());
             localStorage.setItem('pos_toko', JSON.stringify(dataToko));
             if (typeof loadPengaturanBengkel === 'function') loadPengaturanBengkel();
             if (typeof sinkronInfoBengkelKeUI === 'function') sinkronInfoBengkelKeUI();
-        } else if (typeof dataToko !== 'undefined') {
+        } else if (typeof dataToko !== 'undefined' && isAdminAtauDevAktif()) {
             db.collection('pos_pengaturan').doc('toko').set(dataToko);
         }
     }, err => console.error("Error sync toko:", err));
 
-    // 6. Real-time Master Jasa Servis
-    db.collection('pos_jasa').onSnapshot((snapshot) => {
-        if (snapshot.empty) {
-            if (typeof getDefaultJasa === 'function') {
-                getDefaultJasa().forEach(j => simpanDokumenFirestore('pos_jasa', j));
-            }
-            return;
-        }
-        dataJasa = snapshot.docs
-            .map(doc => doc.data())
-            .sort((a, b) => Number(a.id) - Number(b.id));
-        localStorage.setItem('pos_jasa', JSON.stringify(dataJasa));
-        if (typeof renderJasaMaster === 'function') renderJasaMaster();
-    }, err => console.error("Error sync jasa:", err));
-
     // 6b. Real-time Master Kategori Produk
     db.collection('pos_kategori').onSnapshot((snapshot) => {
         if (snapshot.empty) {
+            if (!isAdminAtauDevAktif()) return;
             if (typeof getDefaultKategori === 'function') {
                 getDefaultKategori().forEach(k => simpanDokumenFirestore('pos_kategori', k));
             }
             return;
         }
         dataKategori = snapshot.docs
-            .map(doc => doc.data())
+            .map(doc => bersihkanData(doc.data()))
             .sort((a, b) => Number(a.id) - Number(b.id));
         localStorage.setItem('pos_kategori', JSON.stringify(dataKategori));
         if (typeof refreshSemuaUISinkronKategori === 'function') refreshSemuaUISinkronKategori();
     }, err => console.error("Error sync kategori:", err));
+}
+
+// Listener data internal: dipasang setelah login sebagai kasir/admin/developer yang sudah di-ACC
+let _listenerPrivat = [];
+const catat = stop => _listenerPrivat.push(stop);
+
+function hentikanListenerPrivat() {
+    _listenerPrivat.forEach(stop => stop());
+    _listenerPrivat = [];
+}
+
+function jalankanListenerPrivat(user) {
+    hentikanListenerPrivat();
+    if (user.status !== 'approved' || !['kasir', 'admin', 'developer'].includes(user.role)) return;
+
+    // 2. Real-time Riwayat Transaksi
+    catat(db.collection('pos_riwayat').onSnapshot((snapshot) => {
+        dataRiwayat = snapshot.docs
+            .map(doc => bersihkanData(doc.data()))
+            .sort((a, b) => Number(a.id) - Number(b.id));
+
+        localStorage.setItem('pos_riwayat', JSON.stringify(dataRiwayat));
+        if (typeof renderRiwayat === 'function') renderRiwayat();
+        if (typeof renderMekanik === 'function') renderMekanik();
+        if (typeof renderDashboard === 'function') renderDashboard();
+    }, err => console.error("Error sync riwayat:", err)));
+
+    // 3. Real-time Data Pelanggan
+    catat(db.collection('pos_pelanggan').onSnapshot((snapshot) => {
+        dataPelanggan = snapshot.docs
+            .map(doc => bersihkanData(doc.data()))
+            .sort((a, b) => Number(a.id) - Number(b.id));
+
+        localStorage.setItem('pos_pelanggan', JSON.stringify(dataPelanggan));
+        const kwPel = document.getElementById('search-pelanggan')?.value || '';
+        if (typeof renderPelanggan === 'function') renderPelanggan(kwPel);
+    }, err => console.error("Error sync pelanggan:", err)));
+
+    // 3b. Real-time Data Mekanik Bengkel
+    catat(db.collection('pos_mekanik').onSnapshot((snapshot) => {
+        if (typeof dataMekanik !== 'undefined') {
+            dataMekanik = snapshot.docs
+                .map(doc => bersihkanData(doc.data()))
+                .sort((a, b) => Number(a.id) - Number(b.id));
+            localStorage.setItem('pos_mekanik', JSON.stringify(dataMekanik));
+            if (typeof renderMekanik === 'function') renderMekanik(document.getElementById('search-mekanik')?.value || '');
+            if (typeof renderDashboard === 'function') renderDashboard();
+        }
+    }, err => console.error("Error sync mekanik:", err)));
+
+    // 6. Real-time Master Jasa Servis
+    catat(db.collection('pos_jasa').onSnapshot((snapshot) => {
+        if (snapshot.empty) {
+            if (!isAdminAtauDevAktif()) return;
+            if (typeof getDefaultJasa === 'function') {
+                getDefaultJasa().forEach(j => simpanDokumenFirestore('pos_jasa', j));
+            }
+            return;
+        }
+        dataJasa = snapshot.docs
+            .map(doc => bersihkanData(doc.data()))
+            .sort((a, b) => Number(a.id) - Number(b.id));
+        localStorage.setItem('pos_jasa', JSON.stringify(dataJasa));
+        if (typeof renderJasaMaster === 'function') renderJasaMaster();
+    }, err => console.error("Error sync jasa:", err)));
 
     // 7. Real-time Pengaturan Poin & Loyalitas
-    db.collection('pos_pengaturan').doc('poin').onSnapshot((doc) => {
+    catat(db.collection('pos_pengaturan').doc('poin').onSnapshot((doc) => {
         if (doc.exists) {
-            dataPoin = doc.data();
+            dataPoin = bersihkanData(doc.data());
             localStorage.setItem('pos_poin', JSON.stringify(dataPoin));
             if (typeof loadPengaturanPoin === 'function') loadPengaturanPoin();
             if (typeof renderKeranjang === 'function') renderKeranjang();
-        } else if (typeof dataPoin !== 'undefined') {
+        } else if (typeof dataPoin !== 'undefined' && isAdminAtauDevAktif()) {
             db.collection('pos_pengaturan').doc('poin').set(dataPoin);
         }
-    }, err => console.error("Error sync poin:", err));
+    }, err => console.error("Error sync poin:", err)));
 
     // 8. Real-time Pengaturan Struk & Pajak POS
-    db.collection('pos_pengaturan').doc('pos').onSnapshot((doc) => {
+    catat(db.collection('pos_pengaturan').doc('pos').onSnapshot((doc) => {
         if (doc.exists) {
-            dataPosConfig = doc.data();
+            dataPosConfig = bersihkanData(doc.data());
             localStorage.setItem('pos_config', JSON.stringify(dataPosConfig));
             if (typeof loadPengaturanPos === 'function') loadPengaturanPos();
             if (typeof renderKeranjang === 'function') renderKeranjang();
-        } else if (typeof dataPosConfig !== 'undefined') {
+        } else if (typeof dataPosConfig !== 'undefined' && isAdminAtauDevAktif()) {
             db.collection('pos_pengaturan').doc('pos').set(dataPosConfig);
         }
-    }, err => console.error("Error sync pos config:", err));
+    }, err => console.error("Error sync pos config:", err)));
 
     // 9. Real-time Pengaturan Non-Tunai (Rekening & QRIS Dinamis)
-    db.collection('pos_pengaturan').doc('payment').onSnapshot((doc) => {
+    catat(db.collection('pos_pengaturan').doc('payment').onSnapshot((doc) => {
         if (doc.exists) {
-            dataPayment = doc.data();
+            dataPayment = bersihkanData(doc.data());
             localStorage.setItem('pos_payment', JSON.stringify(dataPayment));
             if (typeof loadPengaturanPayment === 'function') loadPengaturanPayment();
-        } else if (typeof dataPayment !== 'undefined') {
+        } else if (typeof dataPayment !== 'undefined' && isAdminAtauDevAktif()) {
             db.collection('pos_pengaturan').doc('payment').set(dataPayment);
         }
-    }, err => console.error("Error sync payment:", err));
-
-    // 9b. Real-time Konfigurasi EmailJS OTP (public keys — aman dibaca agar Lupa Password jalan sebelum login)
-    db.collection('pos_pengaturan').doc('emailjs').onSnapshot((doc) => {
-        if (doc.exists) {
-            dataEmailOtp = doc.data();
-            localStorage.setItem('pos_emailjs', JSON.stringify(dataEmailOtp));
-            if (typeof loadPengaturanEmailOtp === 'function') loadPengaturanEmailOtp();
-        }
-    }, err => console.warn("Info sync emailjs:", err));
+    }, err => console.error("Error sync payment:", err)));
 
     // 10. Real-time Shift Aktif & Riwayat Tutup Kas
-    db.collection('pos_pengaturan').doc('shift_aktif').onSnapshot((doc) => {
+    catat(db.collection('pos_pengaturan').doc('shift_aktif').onSnapshot((doc) => {
         if (doc.exists) {
-            dataShiftAktif = doc.data();
+            dataShiftAktif = bersihkanData(doc.data());
             localStorage.setItem('pos_shift_aktif', JSON.stringify(dataShiftAktif));
         } else {
             dataShiftAktif = null;
             localStorage.removeItem('pos_shift_aktif');
         }
         if (typeof updateShiftHeaderUI === 'function') updateShiftHeaderUI();
-    }, err => console.error("Error sync shift aktif:", err));
+    }, err => console.error("Error sync shift aktif:", err)));
 
-    db.collection('pos_shift').onSnapshot((snapshot) => {
+    catat(db.collection('pos_shift').onSnapshot((snapshot) => {
         dataRiwayatShift = snapshot.docs
-            .map(doc => doc.data())
+            .map(doc => bersihkanData(doc.data()))
             .sort((a, b) => Number(b.id) - Number(a.id));
         localStorage.setItem('pos_riwayat_shift', JSON.stringify(dataRiwayatShift));
         if (typeof renderRiwayatShiftMini === 'function') renderRiwayatShiftMini();
-    }, err => console.error("Error sync riwayat shift:", err));
+    }, err => console.error("Error sync riwayat shift:", err)));
+
+    // Daftar akun: hanya untuk yang berizin mengelola pengguna
+    if (user.role === 'developer' || (user.role === 'admin' && user.izin?.kelolaPengguna)) {
+        catat(db.collection('pos_users').onSnapshot(snapshot => {
+            dataAkun = snapshot.docs.map(d => ({ ...bersihkanData(d.data()), id: d.id }));
+            if (typeof renderPengguna === 'function') renderPengguna();
+            if (typeof updatePendingBadgeUI === 'function') updatePendingBadgeUI();
+        }, err => console.error('Error sync users:', err)));
+    }
+
+    setTimeout(() => sinkronStokDariSheets({ modeHilang: 'nol' }), 2000);
+}
+
+// Hapus salinan data internal di browser saat keluar
+function bersihkanDataPrivat() {
+    hentikanListenerPrivat();
+    ['pos_users', 'pos_riwayat', 'pos_pelanggan', 'pos_mekanik', 'pos_shift_aktif', 'pos_riwayat_shift']
+        .forEach(k => localStorage.removeItem(k));
+    if (typeof dataRiwayat !== 'undefined') dataRiwayat = [];
+    if (typeof dataPelanggan !== 'undefined') dataPelanggan = [];
+    if (typeof dataMekanik !== 'undefined') dataMekanik = [];
+    if (typeof dataAkun !== 'undefined') dataAkun = [];
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-    jalankanRealtimeFirestore();
+    jalankanListenerPublik();
 
-    setTimeout(() => sinkronStokDariSheets({ modeHilang: 'nol' }), 2000);
     setInterval(() => {
         if (document.visibilityState === 'visible') {
             sinkronStokDariSheets({ modeHilang: 'nol' });
